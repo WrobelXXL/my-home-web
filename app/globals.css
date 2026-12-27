@@ -1,0 +1,50 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: "Figtree Variable", system-ui, sans-serif; color: var(--schrift); background: none; -webkit-text-size-adjust: 100%; }
+:root { --schrift: #1b2226; --linie: rgb(27 34 38 / .38); }
+:root.dunkel { --schrift: #f2f5f6; --linie: rgb(242 245 246 / .42); }
+
+/* ---------- Haus ---------- */
+.haus { position: relative; width: 100%; aspect-ratio: 2400 / 1680; container-type: inline-size; user-select: none; -webkit-user-select: none; }
+.haus > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ebene { position: absolute; }
+.ebene img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 3s linear; pointer-events: none; }
+.auto { transition: opacity 1.2s ease; }
+.schatten { position: absolute; left: 6%; right: 6%; top: 62%; height: 20%; background: radial-gradient(closest-side, rgb(0 0 0 / .3), transparent); filter: blur(12px); }
+
+.zeiger path { fill: none; stroke: var(--linie); vector-effect: non-scaling-stroke; stroke-width: 1px; }
+.leitung { stroke: rgb(150 160 166 / .55); stroke-width: 5; }
+.fluss { stroke-dasharray: 26 74; animation: fluss var(--dauer, 2s) linear infinite; }
+.fluss.zurueck { animation-direction: reverse; }
+@keyframes fluss { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.puls, .kommt, .warnt { animation: puls 1.8s ease-in-out infinite; }
+@keyframes puls { 50% { opacity: .25; } }
+
+/* ---------- Anzeigen ---------- */
+.anzeige { position: absolute; display: flex; align-items: center; gap: .5em; padding-left: .5em; white-space: nowrap; line-height: 1.12; font-size: clamp(11.5px, 2.1cqw, 30px); }
+.anzeige.links { transform: translateX(-100%); padding: 0 .5em 0 0; }
+.anzeige.links > div { order: 1; }
+.anzeige strong { display: block; font-weight: 650; font-size: 1.5em; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.anzeige small { font-size: .68em; font-weight: 500; opacity: .75; }
+.anzeige span { display: flex; align-items: center; gap: .4em; opacity: .85; }
+.anzeige i { width: .55em; height: .55em; border-radius: 50%; flex: none; }
+@container (max-width: 520px) { .anzeige { padding-left: .4em; gap: .35em; } .anzeige strong { font-size: 1.4em; } .anzeige i { display: none; } }
+.zeichen { height: 3.1em; flex: none; }
+.meldung { position: absolute; left: 0; top: 0; margin: 0; padding: .4em .8em; border-radius: 99px; background: #b3261e; color: #fff; font-size: clamp(11px, 1.8cqw, 18px); font-weight: 600; }
+
+/* ---------- Eigene Seite ---------- */
+.seite { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 12px 16px; overflow: hidden; isolation: isolate; }
+.seite .haus { width: min(100%, 1500px, 140dvh); }
+.himmel, .himmel div { position: absolute; inset: 0; z-index: -1; }
+.himmel { background: linear-gradient(#8fbce0, #e4eef4); }
+.himmel .daemmer { background: linear-gradient(#3c4772, #c98f86); }
+.himmel .nacht { background: linear-gradient(#0a0f1a, #1d2738); }
+
+/* ---------- Vorschau ---------- */
+.regler { position: relative; width: min(100%, 900px); display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 20px; padding: 16px 18px; border-radius: 14px; background: rgb(12 17 22 / .78); color: #f2f5f6; font-size: 14px; }
+.regler label { display: grid; gap: 4px; }
+.regler b { float: right; font-variant-numeric: tabular-nums; }
+.regler input, .regler select { width: 100%; accent-color: #34cc68; font: inherit; }
+.regler select { padding: 6px 8px; border-radius: 8px; border: 1px solid #5a666d; background: #1a2227; color: inherit; }
+
+@media (prefers-reduced-motion: reduce) { .fluss, .puls, .kommt, .warnt { animation: none; } }
