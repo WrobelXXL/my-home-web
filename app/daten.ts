@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 export type Daten = {
   verbunden: boolean;
   sonne: number;                                                    // Höhe der Sonne in Grad
+  steigt?: boolean | null;                                          // Sonne steigt, es ist also Morgen
+  wetter?: string | null;                                           // Zustand einer Wetter-Entität, z. B. "rainy"
   solar: { kw: number | null };
   haushalt: { kw: number | null };
   netz: { kw: number | null; zustand: "bezug" | "einspeisung" | "ruht" | null };        // + = Bezug

@@ -5,7 +5,10 @@ Die Werte kommen von [my-home-api](https://github.com/WrobelXXL/my-home-api), di
 
 - **Batterie:** fünf Balken, von unten nach oben immer heller grün. Unter 10 % ist sie rot, beim Laden pulsiert der nächste Balken.
 - **Auto:** Ist es weg, ist der Carport leer. Am Kabel ist es mit der Wallbox verbunden, beim Laden fließt es grün durchs Kabel.
-- **Licht:** Tag, Dämmerung und Nacht gehen nach dem Stand der Sonne ineinander über.
+- **Licht und Wetter:** Tag, Nacht, Sonnenaufgang, Sonnenuntergang, Regen, Gewitter und Schnee, am Tag und in der Nacht.
+  Regen, Schnee und Blitze bewegen sich.
+- **Zwei Seiten:** Der Knopf unten links dreht das Haus von der Straße zum Garten und zurück.
+- **Kameras:** Ein Klick auf eine der beiden Kameras zeigt ihr Livebild, nur in Home Assistant.
 
 ## In Coolify einrichten
 
@@ -31,11 +34,19 @@ Die Seite hat keinen Login und zeigt, ob das Auto da ist. Sie gehört nur ins He
 Ein Klick aufs Haus zeigt es groß über dem Dashboard, noch ein Klick oder Escape schließt es wieder. Auf einem hochkant
 gehaltenen Handy liegt es dann quer.
 
+Das Wetter nimmt die Karte aus der ersten Wetter-Entität in Home Assistant, den Stand der Sonne aus `sun.sun`. Die eigene
+Seite kennt das Wetter nur, wenn in der API `WETTER` gesetzt ist.
+
+**Kameras:** In Home Assistant die Integration der Kameras einrichten, z. B. Reolink, und die Geräte `cam1` (am Haus) und
+`cam2` (am Carport) nennen. Heißen sie anders, lassen sie sich in den Einstellungen der Karte auswählen. Das Livebild geht
+direkt von Home Assistant zum Browser, diese Webseite und die API sehen es nicht.
+
 Läuft Home Assistant über `https://`, muss auch diese Seite ein gültiges Zertifikat haben.
 
 ## Aufbau
 
-`app/haus.tsx` das Haus mit allen Ebenen · `app/daten.ts` fragt die API ab · `app/karte` und `public/karte.js` Karte für
-Home Assistant · `app/vorschau` zum Ausprobieren · `public/haus` Bilder: `haus-*` ohne Auto, `auto-*` nur das Auto
+`app/haus.tsx` das Haus mit allen Ebenen · `app/stimmung.ts` welches Bild bei welchem Wetter · `app/wetter.tsx` Regen,
+Schnee und Blitze · `app/daten.ts` fragt die API ab · `app/karte` und `public/karte.js` Karte für Home Assistant ·
+`app/vorschau` zum Ausprobieren · `public/haus` Bilder: `strasse-*` und `garten-*` ohne Auto, `auto-*` nur das Auto
 
 Die Bilder sind mit Higgsfield erzeugt. Schrift: [Figtree](https://github.com/erikdkennedy/figtree) (OFL 1.1).

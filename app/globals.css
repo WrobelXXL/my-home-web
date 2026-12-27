@@ -6,11 +6,13 @@ body { font-family: "Figtree Variable", system-ui, sans-serif; color: var(--schr
 
 /* ---------- Haus ---------- */
 .haus { position: relative; width: 100%; aspect-ratio: 2400 / 1680; container-type: inline-size; user-select: none; -webkit-user-select: none; }
-.haus > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.drehung { position: absolute; inset: 0; }
+.drehung > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .ebene { position: absolute; }
-.ebene img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 3s linear; pointer-events: none; }
+.ebene img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 2.5s linear; pointer-events: none; }
+.ebene img.wartet { opacity: 0; }
 .auto { transition: opacity 1.2s ease; }
-.schatten { position: absolute; left: 6%; right: 6%; top: 62%; height: 20%; background: radial-gradient(closest-side, rgb(0 0 0 / .3), transparent); filter: blur(12px); }
+.schatten { position: absolute; left: 10%; right: 10%; top: 62%; height: 34%; background: radial-gradient(closest-side, rgb(0 0 0 / .3), transparent); filter: blur(12px); }
 
 .zeiger path { fill: none; stroke: var(--linie); vector-effect: non-scaling-stroke; stroke-width: 1px; }
 .leitung { stroke: rgb(150 160 166 / .55); stroke-width: 5; }
@@ -20,6 +22,25 @@ body { font-family: "Figtree Variable", system-ui, sans-serif; color: var(--schr
 .puls, .kommt, .warnt { animation: puls 1.8s ease-in-out infinite; }
 @keyframes puls { 50% { opacity: .25; } }
 
+.niederschlag { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  -webkit-mask: linear-gradient(transparent, #000 12% 84%, transparent), linear-gradient(90deg, transparent, #000 10% 90%, transparent); -webkit-mask-composite: source-in;
+  mask: linear-gradient(transparent, #000 12% 84%, transparent) intersect, linear-gradient(90deg, transparent, #000 10% 90%, transparent); }
+.blitze { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.blitze .strahl { position: absolute; filter: brightness(1.4) drop-shadow(0 0 .5cqw #8db2ff) drop-shadow(0 0 1.6cqw #5f8cff); }
+:root:not(.dunkel) .strahl { filter: brightness(.62) saturate(4); }
+
+/* ---------- Knöpfe ---------- */
+.kamera, .wenden { position: absolute; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.kamera { width: max(36px, 5.5cqw); aspect-ratio: 1; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; }
+.kamera i { width: max(17px, 2.5cqw); aspect-ratio: 1; border-radius: 50%; border: max(1.5px, .17cqw) solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .35), inset 0 0 0 1px rgb(0 0 0 / .25); transition: scale .2s, background .2s; }
+.kamera::after { content: ""; position: absolute; width: max(17px, 2.5cqw); aspect-ratio: 1; border-radius: 50%; border: 1.5px solid #fff; animation: ruf 3.2s ease-out infinite; }
+@keyframes ruf { from { scale: 1; opacity: .8; } 45%, to { scale: 1.9; opacity: 0; } }
+.kamera:hover i { scale: 1.25; background: rgb(255 255 255 / .25); }
+.wenden { left: 1.5%; bottom: 2%; height: max(40px, 4.4cqw); padding: 0 1.1em 0 .75em; border-radius: 99px; border: 1px solid var(--linie); display: flex; align-items: center; gap: .45em; font: inherit; font-size: clamp(12px, 1.9cqw, 26px); transition: background .2s; }
+.wenden:hover { background: rgb(128 140 148 / .2); }
+.wenden svg { width: 1.45em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.kamera:focus-visible, .wenden:focus-visible { outline: 2px solid #03a9f4; outline-offset: 1px; }
+
 /* ---------- Anzeigen ---------- */
 .anzeige { position: absolute; display: flex; align-items: center; gap: .5em; padding-left: .5em; white-space: nowrap; line-height: 1.12; font-size: clamp(11.5px, 2.1cqw, 30px); }
 .anzeige.links { transform: translateX(-100%); padding: 0 .5em 0 0; }
@@ -28,8 +49,8 @@ body { font-family: "Figtree Variable", system-ui, sans-serif; color: var(--schr
 .anzeige small { font-size: .68em; font-weight: 500; opacity: .75; }
 .anzeige span { display: flex; align-items: center; gap: .4em; opacity: .85; }
 .anzeige i { width: .55em; height: .55em; border-radius: 50%; flex: none; }
-@container (max-width: 520px) { .anzeige { padding-left: .4em; gap: .35em; } .anzeige strong { font-size: 1.4em; } .anzeige i { display: none; } }
 .zeichen { height: 3.1em; flex: none; }
+@container (max-width: 520px) { .wenden { width: 40px; padding: 0; justify-content: center; } .wenden svg { width: 23px; } .wenden span { display: none; } .zeichen { height: 2.6em; } .anzeige { padding-left: .4em; gap: .35em; } .anzeige strong { font-size: 1.4em; } .anzeige i { display: none; } }
 .meldung { position: absolute; left: 0; top: 0; margin: 0; padding: .4em .8em; border-radius: 99px; background: #b3261e; color: #fff; font-size: clamp(11px, 1.8cqw, 18px); font-weight: 600; }
 
 /* ---------- Karte in Home Assistant ---------- */
@@ -39,10 +60,14 @@ body { font-family: "Figtree Variable", system-ui, sans-serif; color: var(--schr
 /* ---------- Eigene Seite ---------- */
 .seite { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 12px 16px; overflow: hidden; isolation: isolate; }
 .seite .haus { width: min(100%, 1500px, 140dvh); }
-.himmel, .himmel div { position: absolute; inset: 0; z-index: -1; }
-.himmel { background: linear-gradient(#8fbce0, #e4eef4); }
-.himmel .daemmer { background: linear-gradient(#3c4772, #c98f86); }
-.himmel .nacht { background: linear-gradient(#0a0f1a, #1d2738); }
+.himmel { position: absolute; inset: 0; z-index: -1; background: linear-gradient(#8fbce0, #e4eef4); animation: kommt 1.5s; }
+@keyframes kommt { from { opacity: 0; } }
+.himmel.auf { background: linear-gradient(#a9bfdc, #f6d9cf 60%, #fbe6d2); }
+.himmel.unter { background: linear-gradient(#2d3560, #8a4f6b 55%, #d9805a); }
+.himmel.nacht, .himmel.schneenacht { background: linear-gradient(#0a0f1a, #1d2738); }
+.himmel.regen { background: linear-gradient(#2b343d, #4a5660); }
+.himmel.gewitter { background: linear-gradient(#171c25, #39434f); }
+.himmel.schnee { background: linear-gradient(#a9b6c2, #dfe6eb); }
 
 /* ---------- Vorschau ---------- */
 .regler { position: relative; width: min(100%, 900px); display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 20px; padding: 16px 18px; border-radius: 14px; background: rgb(12 17 22 / .78); color: #f2f5f6; font-size: 14px; }
@@ -51,4 +76,4 @@ body { font-family: "Figtree Variable", system-ui, sans-serif; color: var(--schr
 .regler input, .regler select { width: 100%; accent-color: #34cc68; font: inherit; }
 .regler select { padding: 6px 8px; border-radius: 8px; border: 1px solid #5a666d; background: #1a2227; color: inherit; }
 
-@media (prefers-reduced-motion: reduce) { .fluss, .puls, .kommt, .warnt { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fluss, .puls, .kommt, .warnt, .kamera::after, .himmel { animation: none; } .kamera::after { display: none; } }
