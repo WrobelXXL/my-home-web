@@ -1,0 +1,112 @@
+/* Fenster mit Statistik und Wetter, auf der eigenen Seite im <dialog>, in Home Assistant im Rahmen von public/karte.js.
+   Die Diagrammfarben sind auf Unterscheidbarkeit geprüft, je ein Satz für hellen und dunklen Grund */
+:root { --grund: #fff; --leise: #5b676e; --feld: #f1f4f5; --raster: #e4e9eb; --solar: #c98500; --haushalt: #0e8fa3; --netz: #5b6ef0; --batterie: #1f9d4d; }
+:root.dunkel { --grund: #17191d; --leise: #a3adb3; --feld: #22262b; --raster: #2c3136; --solar: #c98f00; --haushalt: #1b9fb0; --netz: #6d7ff5; --batterie: #2aa455; }
+
+.fenster { container-type: inline-size; display: grid; gap: 22px; padding: 24px 24px 28px; background: var(--grund); color: var(--schrift); font-size: 16px; line-height: 1.45; }
+.fenster > * { min-width: 0; }
+.fenster h2, .fenster h3, .fenster p, .fenster dl, .fenster dd, .fenster figure, .fenster ul, .fenster ol { margin: 0; padding: 0; list-style: none; }
+.fenster header { padding-right: 48px; }
+.fenster h2 { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+.fenster header p { margin-top: 5px; color: var(--leise); }
+.fenster h3 { font-size: 16px; font-weight: 650; }
+.fenster h3 span { margin-left: .5em; font-weight: 450; color: var(--leise); }
+.kopfbild { position: relative; overflow: hidden; border-radius: 18px; }
+.nah img { position: absolute; max-width: none; }
+.kopfbild .gross { font-size: 58px; line-height: 1; font-weight: 700; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.kopfbild .gross small { font-size: .42em; font-weight: 550; letter-spacing: 0; margin-left: .22em; }
+.nah .gross { position: absolute; inset: auto 0 0; padding: 60px 20px 16px; color: #fff; background: linear-gradient(transparent, rgb(6 10 16 / .72)); }
+.schrank { display: flex; align-items: center; justify-content: center; gap: 34px; padding: 24px; background: var(--feld); }
+.schrank svg { height: 176px; filter: drop-shadow(0 10px 14px rgb(10 20 30 / .22)); }
+.fluesse { background: var(--feld); padding: 14px 8px 6px; }
+.fluesse svg { display: block; width: 100%; max-width: 440px; margin: auto; }
+.fluesse text { font-size: 12.5px; fill: var(--leise); }
+.fluesse .zahl { font-size: 16px; font-weight: 650; fill: var(--schrift); font-variant-numeric: tabular-nums; }
+.bahn { stroke: var(--raster); stroke-width: 3; }
+.fluesse .kreis { fill: var(--grund); stroke: var(--raster); stroke-width: 2.5; }
+.fluesse .geraet { fill: #fdfdfd; stroke: #c4ccd0; } .fluesse .licht { stroke: #22b8e6; stroke-width: 3; stroke-linecap: round; }
+.strom { stroke-dasharray: 5 8; animation: strom var(--dauer, 1s) linear infinite; }
+.strom.zurueck { animation-direction: reverse; }
+@keyframes strom { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+.wahl { display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; border-radius: 12px; background: var(--feld); }
+.wahl button { min-height: 38px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; font-weight: 550; cursor: pointer; }
+.wahl button[aria-pressed="true"] { background: var(--grund); box-shadow: 0 1px 4px rgb(10 20 30 / .16); }
+:root.dunkel .wahl button[aria-pressed="true"] { background: #3a4047; }
+.fenster :focus-visible { outline: 2px solid #1397e0; outline-offset: 2px; border-radius: 8px; }
+.fenster section { display: grid; gap: 10px; }
+.fenster .leer { min-height: 120px; display: grid; place-items: center; text-align: center; border-radius: 14px; background: var(--feld); color: var(--leise); }
+.fenster .ohne { max-width: 46ch; color: var(--leise); }
+.fenster:not(.wetterfenster) > dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+.fenster:not(.wetterfenster) > dl div { padding: 11px 0; border-top: 1px solid var(--raster); }
+.fenster dt { color: var(--leise); font-size: 14px; }
+.fenster:not(.wetterfenster) dd { font-size: 19px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.fenster .seit { font-size: 14px; color: var(--leise); }
+
+.diagramm .flaeche { position: relative; height: 190px; touch-action: pan-y; cursor: crosshair; }
+.diagramm svg { display: block; }
+.diagramm svg text { font-size: 12px; fill: var(--leise); font-variant-numeric: tabular-nums; }
+.diagramm .raster { stroke: var(--raster); } .diagramm .grund { stroke: var(--leise); opacity: .5; }
+.diagramm .faden { stroke: var(--leise); stroke-width: 1; } .diagramm .knopf { stroke: var(--grund); stroke-width: 2; }
+.legende { display: flex; gap: 18px; padding-bottom: 6px !important; font-size: 14px; color: var(--leise); }
+.legende li { display: flex; align-items: center; gap: 7px; }
+.legende i, .hinweis i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.hinweis { position: absolute; top: 4px; padding: 8px 11px; border-radius: 10px; background: var(--grund); box-shadow: 0 3px 16px rgb(10 20 30 / .22), 0 0 0 1px var(--raster); font-size: 14px; white-space: nowrap; pointer-events: none; }
+.hinweis span { color: var(--leise); }
+.hinweis b { display: flex; align-items: center; gap: 7px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hinweis em { font-style: normal; font-weight: 450; color: var(--leise); }
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- Wetter ---------- */
+.wetterfenster { position: relative; isolation: isolate; overflow: hidden; gap: 12px; padding: 40px 18px 22px; color: #fff; background: linear-gradient(var(--oben), var(--unten)); --leise: rgb(255 255 255 / .78); --glas: rgb(24 44 74 / .3); }
+.draussen { position: absolute; inset: 0; z-index: -1; }
+.draussen .himmelsbild { height: min(100%, 900px); -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
+.draussen .sterne { height: 560px; -webkit-mask: linear-gradient(#000 40%, transparent); mask: linear-gradient(#000 40%, transparent); }
+.draussen .niederschlag { opacity: .7; }
+.schein { position: absolute; inset: 0; background: radial-gradient(90% 420px at 70% 0, rgb(220 230 255 / .75), transparent); }
+.wetterfenster header { padding: 0 40px 20px; text-align: center; text-shadow: 0 1px 14px rgb(10 25 50 / .35); }
+.wetterfenster h2 { font-size: 30px; font-weight: 500; letter-spacing: -.01em; }
+.wetterfenster header p { margin: 0; color: #fff; font-size: 19px; font-weight: 500; }
+.wetterfenster header .temperatur { font-size: 104px; line-height: 1.02; font-weight: 300; letter-spacing: -.05em; padding-left: .22em; }
+.wetterfenster .spitzen { white-space: pre; font-variant-numeric: tabular-nums; }
+.glas, .kachel { border-radius: 20px; padding: 14px 16px; background: var(--glas); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+.wetterfenster .glas { gap: 0; }
+.wetterfenster h3 { font-size: 14.5px; font-weight: 600; color: var(--leise); }
+.wetterfenster .satz { padding-bottom: 12px; border-bottom: 1px solid rgb(255 255 255 / .2); }
+.stunden { display: flex; gap: 2px; margin: 0 -16px !important; padding: 12px 10px 2px !important; overflow-x: auto; scrollbar-width: none; }
+.stunden::-webkit-scrollbar { display: none; }
+.stunden li { flex: none; min-width: 54px; display: grid; justify-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.stunden span, .stunden b { font-weight: 600; font-size: 15px; } .stunden b { font-size: 18px; }
+.stunden .wetterzeichen { width: 34px; height: 34px; }
+.wetterfenster em { min-height: 17px; font-style: normal; font-size: 12.5px; line-height: 17px; font-weight: 650; color: #a6dcff; }
+.tage li { display: grid; grid-template-columns: 52px 56px 34px 1fr 34px; align-items: center; gap: 10px; min-height: 50px; border-top: 1px solid rgb(255 255 255 / .2); font-size: 18px; font-variant-numeric: tabular-nums; }
+.tage li:first-child { margin-top: 8px; }
+.tage b { font-weight: 600; }
+.tage .art { display: grid; justify-items: center; } .tage .wetterzeichen { width: 32px; height: 32px; } .tage em { min-height: 0; line-height: 13px; margin-top: -2px; }
+.tage .tief { text-align: right; color: var(--leise); } .tage .hoch { text-align: right; font-weight: 600; }
+.spanne, .uv { position: relative; display: block; height: 5px; border-radius: 9px; background: rgb(10 25 50 / .28); }
+.spanne > i { position: absolute; inset: 0; border-radius: inherit; min-width: 5px; }
+.spanne u, .uv u { position: absolute; top: 50%; translate: -50% -50%; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px rgb(20 40 70 / .7); }
+.kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kachel { min-height: 148px; display: flex; flex-direction: column; gap: 4px; }
+.kachel .wert { font-size: 32px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .kachel .wert small { font-size: .55em; letter-spacing: 0; }
+.kachel p:last-child { margin-top: auto; font-size: 15px; line-height: 1.35; }
+.kachel .bogen { width: 100%; margin: auto 0; }
+.wind { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 128px; align-items: center; column-gap: 20px; }
+.wind h3 { grid-column: 1; } .wind svg { grid-column: 2; grid-row: 1 / 3; width: 128px; }
+.wind svg text { font-size: 11px; font-weight: 600; fill: currentColor; } .wind svg .mitte { font-size: 16px; }
+.wind dl div { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid rgb(255 255 255 / .2); } .wind dl div:first-child { border: 0; }
+.wind dt { font-size: 16px; color: #fff; font-weight: 550; } .wind dd { color: var(--leise); }
+.uv { margin: 6px 0; background: linear-gradient(90deg, #62d26f, #ffd23c 35%, #ff9330 58%, #ff5238 75%, #b15bff); }
+@container (min-width: 620px) { .kacheln { grid-template-columns: repeat(4, 1fr); } .wind { grid-column: span 2; } }
+
+/* ---------- Fenster auf der eigenen Seite ---------- */
+.blatt { width: min(560px, 100vw); max-width: none; max-height: min(92dvh, 900px); margin: auto; padding: 0; border: 0; border-radius: 26px; overflow: hidden; background: var(--grund); color: var(--schrift); box-shadow: 0 24px 80px rgb(0 0 0 / .4); }
+.blatt[open] { animation: auf .3s cubic-bezier(.2, .8, .2, 1); }
+.blatt::backdrop { background: rgb(8 12 18 / .5); }
+.blatt .inhalt { max-height: inherit; overflow-y: auto; overscroll-behavior: contain; }
+.zu { position: absolute; z-index: 2; right: 14px; top: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgb(128 140 148 / .22); color: inherit; cursor: pointer; }
+.zu::before, .zu::after { content: ""; position: absolute; left: 12px; right: 12px; top: 19px; height: 2px; border-radius: 2px; background: currentColor; rotate: 45deg; } .zu::after { rotate: -45deg; }
+.zu:focus-visible { outline: 2px solid #1397e0; }
+@keyframes auf { from { opacity: 0; transform: translateY(26px); } }
+@media (max-width: 600px) { .blatt { margin: auto 0 0; width: 100vw; border-radius: 26px 26px 0 0; } .fenster { padding: 22px 18px 26px; } .wetterfenster { padding: 38px 14px 20px; } }
+@media (prefers-reduced-motion: reduce) { .strom, .blatt[open] { animation: none; } }

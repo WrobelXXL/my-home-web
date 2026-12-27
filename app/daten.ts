@@ -13,11 +13,22 @@ export type Daten = {
   batterie: {
     prozent: number | null; kw: number | null; zustand: "laedt" | "entlaedt" | "ruht" | null;
     balken: number | null; balken_max: number; leer: boolean | null;
+    inhalt_kwh?: number | null; groesse_kwh?: number | null; stunden?: number | null;     // so lange lädt oder reicht sie noch
   };
   auto: {
     da: boolean; da_bekannt: boolean; stecker: "laedt" | "angesteckt" | "frei" | null;
     kw: number | null; ladestand: number | null;
   };
+  technik?: { volt: number | null; hertz: number | null; am_netz: boolean | null };
+};
+
+const ENERGIEN = ["solar", "haushalt", "bezug", "einspeisung", "geladen", "entladen", "auto"] as const;
+export type Energien = Record<(typeof ENERGIEN)[number], number | null>;
+export type Zeitraum = "tag" | "woche" | "monat";
+/** tag: kW alle paar Minuten, woche und monat: kWh je Tag. Zeiten in Sekunden seit 1970 */
+export type Verlauf = {
+  zeitraum: Zeitraum; von: number; bis: number; schritt: number; seit: number | null;
+  punkte: (Energien & { zeit: number; prozent?: number | null; ladestand?: number | null })[]; summen: Energien | null;
 };
 
 const PAUSE = 5000;
@@ -52,4 +63,27 @@ export function useDaten() {
   }, []);
 
   return { daten, weg };
+}
+
+/** Statistik für einen Zeitraum, jede Minute frisch. undefined = lädt noch, null = gibt es nicht */
+export function useVerlauf(zeitraum: Zeitraum) {
+  const [verlauf, setVerlauf] = useState<Verlauf | null>();
+  useEffect(() => {
+    let ende = false;
+    const frage = async () => {
+      if (document.hidden) return;
+      try {
+        const a = await fetch(`/api/verlauf?zeitraum=${zeitraum}`, { signal: AbortSignal.timeout(8000) });
+        if (!a.ok) throw new Error(String(a.status));
+        const v = await a.json();
+        if (!ende) setVerlauf(v);
+      } catch {
+        if (!ende) setVerlauf((alt) => (alt?.zeitraum === zeitraum ? alt : null));
+      }
+    };
+    void frage();
+    const uhr = setInterval(frage, 60_000);
+    return () => { ende = true; clearInterval(uhr); };
+  }, [zeitraum]);
+  return verlauf && verlauf.zeitraum !== zeitraum ? undefined : verlauf;
 }

@@ -1,39 +1,65 @@
 "use client";
 // Das Haus aus einzelnen Ebenen: Bild je nach Stimmung, Auto, Balken der Batterie, Stromlinien, Wetter, Kameras.
 // Es gibt zwei Ansichten, Straße und Garten. Alle Punkte sind in den Maßen des Originalbilds (2496 x 1664) angegeben.
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { Daten } from "./daten";
-import { bild, stimmung, type Stimmung, type Umgebung } from "./stimmung";
-import { Blitze, Niederschlag } from "./wetter";
+import { GERAETE, type Geraet } from "./geraete";
+import { AUTO, BILD, lage, type Ansicht, type Rechteck } from "./lage";
+import { bild, faellt, himmelsbild, stimmung, WETTER_TEXT, type Stimmung, type Umgebung } from "./stimmung";
+import { Blitze, Himmel, Niederschlag, Sterne, type Flaeche } from "./wetter";
+import { kw, zahl } from "./zahlen";
+import { WetterZeichen } from "./zeichen";
 
-type Rechteck = { x: number; y: number; b: number; h: number };
-export type Ansicht = "strasse" | "garten";
 type Seite = {
-  szene: Rechteck; bild: Rechteck; blitz: Rechteck; boden: [number, number, number, number, number, number]; zeiger: string[];
-  solar: number[]; haushalt: number[]; auto: number[]; netz: number; batterie: number;                    // Netz und Batterie stehen immer ganz unten
+  szene: Rechteck; blitz: Rechteck; boden: Flaeche[]; zeiger: string[];
+  solar: number[]; haushalt: number[]; auto?: number[]; netz: number; batterie: number;                    // Netz und Batterie stehen immer ganz unten
 };
 // szene = Haus mit Platz für die Anzeigen (Seitenverhältnis auch in globals.css und public/karte.js),
-// bild = Ausschnitt in public/haus/<ansicht>-*.webp, zeiger = feine Linien von den Anzeigen zum Haus
+// boden = Dreiecke auf Boden und Dach, zeiger = feine Linien von den Anzeigen zum Haus
 const SEITEN: Record<Ansicht, Seite> = {
   strasse: {
-    szene: { x: 48, y: -90, b: 2400, h: 1680 }, bild: { x: 320, y: 150, b: 2040, h: 1400 }, blitz: { x: 1480, y: 0, b: 800, h: 430 },
-    boden: [1150, 1230, 1364, 1500, 2050, 1190],
+    szene: { x: 48, y: -90, b: 2400, h: 1680 }, blitz: { x: 1480, y: 0, b: 800, h: 430 },
+    boden: [[1150, 1230, 1364, 1500, 2050, 1190], [560, 1060, 1090, 1330, 1150, 1230], [710, 190, 1570, 235, 1100, 890], [1570, 235, 1920, 725, 1100, 890]],
     zeiger: ["M810 -70 V172", "M560 190 V640 H696", "M1900 300 V962", "M975 1336 V1575", "M1306 1124 L1680 1316 V1575"],
     solar: [810, -70], haushalt: [560, 190], auto: [1900, 300], netz: 975, batterie: 1680,
   },
   garten: {
-    szene: { x: 25, y: -90, b: 2400, h: 1680 }, bild: { x: 280, y: 180, b: 1890, h: 1344 }, blitz: { x: 200, y: -90, b: 800, h: 430 },
-    boden: [420, 1050, 1105, 1470, 1900, 1080],
+    szene: { x: 25, y: -90, b: 2400, h: 1680 }, blitz: { x: 200, y: -90, b: 800, h: 430 },
+    boden: [[400, 1030, 1105, 1470, 640, 1000], [1370, 1330, 1105, 1470, 2050, 990], [930, 250, 1700, 280, 580, 740], [1700, 280, 1360, 850, 580, 740]],
     zeiger: ["M1173 -70 V400", "M1960 190 V676 H1756"],
-    solar: [1173, -70], haushalt: [1960, 190], auto: [560, 190], netz: 860, batterie: 1590,
+    solar: [1173, -70], haushalt: [1960, 190], netz: 860, batterie: 1590,
   },
 };
-const AUTO: Rechteck = { x: 1510, y: 885, b: 485, h: 380 };         // Ausschnitt in auto-*.webp
-const KAMERAS = [{ nr: 1, name: "Kamera am Haus", x: 1177, y: 929 }, { nr: 2, name: "Kamera am Carport", x: 1962, y: 955 }];
 
-const lage = (r: Rechteck, s: Rechteck): CSSProperties => ({
-  left: `${((r.x - s.x) / s.b) * 100}%`, top: `${((r.y - s.y) / s.h) * 100}%`, width: `${(r.b / s.b) * 100}%`, height: `${(r.h / s.h) * 100}%`,
-});
+// ---------- Was man anklicken kann ----------
+
+export type Ziel = Geraet | "kamera1" | "kamera2" | "wetter";
+type Stelle = { ziel: Ziel; name: string; ecken: number[][]; rund?: number; punkt?: number[] };          // rund: ein Kreis um die einzige Ecke, punkt: Hinweis, dass man hier klicken kann
+const STELLEN: Record<Ansicht, Stelle[]> = {
+  strasse: [
+    { ziel: "kamera1", name: "Kamera am Haus: Livebild zeigen", ecken: [[1177, 929]], rund: 38 },
+    { ziel: "kamera2", name: "Kamera am Carport: Livebild zeigen", ecken: [[1962, 955]], rund: 38 },
+    { ziel: "wechselrichter", name: GERAETE.wechselrichter, ecken: [[1142, 984], [1214, 972], [1216, 1064], [1144, 1082]], punkt: [1200, 992] },
+    { ziel: "batterie", name: GERAETE.batterie, ecken: [[1255, 950], [1330, 936], [1332, 1118], [1270, 1134], [1256, 1128]], punkt: [1306, 946] },
+    { ziel: "auto", name: GERAETE.auto, ecken: [[1586, 1062], [1690, 966], [1800, 944], [1930, 966], [1956, 1010], [1952, 1110], [1770, 1192], [1590, 1142]], punkt: [1740, 1040] },
+    { ziel: "wallbox", name: GERAETE.wallbox, ecken: [[1604, 930], [1636, 922], [1640, 976], [1608, 984]], punkt: [1622, 908] },
+  ],
+  garten: [{ ziel: "solar", name: GERAETE.solar, ecken: [[905, 293], [1615, 334], [1360, 759], [685, 603]], punkt: [1010, 500] }],
+};
+
+/** Abstand eines Punkts zur Fläche, innen ist er 0 */
+function abstand([x, y]: number[], { ecken: e, rund = 0 }: Stelle) {
+  let innen = false, d = Infinity;
+  for (let i = 0, j = e.length - 1; i < e.length; j = i++) {
+    const [x1, y1] = e[i], [x2, y2] = e[j], dx = x2 - x1, dy = y2 - y1;
+    if (y1 > y !== y2 > y && x < (dx * (y - y1)) / dy + x1) innen = !innen;
+    const t = Math.min(1, Math.max(0, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1)));
+    d = Math.min(d, Math.hypot(x - x1 - t * dx, y - y1 - t * dy));
+  }
+  return innen ? 0 : Math.max(0, d - rund);
+}
+const umriss = (e: number[][]) => ({ x: Math.min(...e.map((p) => p[0])), y: Math.min(...e.map((p) => p[1])), b: Math.max(...e.map((p) => p[0])) - Math.min(...e.map((p) => p[0])), h: Math.max(...e.map((p) => p[1])) - Math.min(...e.map((p) => p[1])) });
+
 const ort = ([x, y]: number[], s: Rechteck): CSSProperties => ({ left: `${((x - s.x) / s.b) * 100}%`, top: `${((y - s.y) / s.h) * 100}%` });
 
 const unten = (x: number, s: Rechteck): CSSProperties => ({ left: `${((x - s.x) / s.b) * 100}%`, bottom: "1%" });
@@ -47,10 +73,6 @@ function Bilder({ art, stimmung: s }: { art: string; stimmung: Stimmung }) {
     <img key={x.nr} src={`/haus/${art}-${x.s}.webp`} alt="" draggable={false} className={x.nr > da ? "wartet" : ""} onLoad={() => setDa((n) => Math.max(n, x.nr))} />
   ));
 }
-
-const kw = (v: number | null) =>
-  v === null ? "–" : Math.abs(v) < 0.05 ? "0"
-    : Math.abs(v).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: Math.abs(v) < 1 ? 2 : 1 });
 
 // ---------- Batterie ----------
 
@@ -152,17 +174,18 @@ function Linie({ pfad, wert, farbe, zurueck }: { pfad: string; wert: number | nu
 
 // ---------- Anzeigen ----------
 
-function Anzeige({ ort: stelle, wert, einheit = "kW", text, farbe, links, children }: {
-  ort: CSSProperties; wert: string; einheit?: string; text: string; farbe?: string; links?: boolean; children?: React.ReactNode;
+function Anzeige({ ort: stelle, wert, einheit = "kW", text, farbe, links, children, onClick }: {
+  ort: CSSProperties; wert: string; einheit?: string; text: string; farbe?: string; links?: boolean; children?: React.ReactNode; onClick?: () => void;
 }) {
+  const Art = onClick ? "button" : "div";
   return (
-    <div className={`anzeige${links ? " links" : ""}`} style={stelle}>
+    <Art className={`anzeige${links ? " links" : ""}`} style={stelle} {...(onClick && { type: "button" as const, onClick })}>
       {children}
-      <div>
+      <span className="werte">
         <strong>{wert}<small> {einheit}</small></strong>
         <span>{farbe && <i style={{ background: farbe }} />}{text}</span>
-      </div>
-    </div>
+      </span>
+    </Art>
   );
 }
 
@@ -170,10 +193,13 @@ const LEER: Umgebung = {};
 const BATTERIE_TEXT = { laedt: "lädt", entlaedt: "versorgt", ruht: "ruht" };
 const FARBE = { solar: "#f7b500", haushalt: "#22c3d6", netz: "#7a8cff", batterie: "#34cc68" };
 
-export function Haus({ daten, weg, umgebung = LEER, onKamera }: { daten: Daten; weg?: boolean; umgebung?: Umgebung; onKamera?: (nr: number) => void }) {
+/** kameras: nur Home Assistant kann ihr Bild zeigen. onZiel: was angeklickt wurde */
+export function Haus({ daten, weg, umgebung = LEER, kameras, onZiel }: { daten: Daten; weg?: boolean; umgebung?: Umgebung; kameras?: boolean; onZiel: (z: Ziel) => void }) {
   const { solar, haushalt, netz, batterie, auto } = daten;
-  const s = stimmung({ wetter: umgebung.wetter ?? daten.wetter, sonne: umgebung.sonne ?? daten.sonne, steigt: umgebung.steigt ?? daten.steigt });
+  const wetter = umgebung.wetter ?? daten.wetter, draussen = { wetter, sonne: umgebung.sonne ?? daten.sonne, steigt: umgebung.steigt ?? daten.steigt };
+  const s = stimmung(draussen), himmel = himmelsbild(draussen);
   const [ansicht, setAnsicht] = useState<Ansicht>("strasse"), drehung = useRef<HTMLDivElement>(null), erste = useRef(true);
+  const [nah, setNah] = useState<Ziel | null>(null);
   const v = SEITEN[ansicht], strasse = ansicht === "strasse";
   useEffect(() => {
     if (erste.current) { erste.current = false; return; }
@@ -186,14 +212,26 @@ export function Haus({ daten, weg, umgebung = LEER, onKamera }: { daten: Daten; 
   const amKabel = auto.da && (auto.stecker === "laedt" || auto.stecker === "angesteckt"), laedt = auto.stecker === "laedt";
   const autoText = laedt ? "BMW iX3 lädt" : amKabel && auto.ladestand !== null ? "BMW iX3 bereit" : auto.da_bekannt ? "BMW iX3" : "unbekannt";
   const meldung = weg ? "Keine Verbindung" : !daten.verbunden ? "Die Batterie antwortet nicht" : "";
-  const fall = s === "regen" || s === "gewitter" ? "regen" : s === "schnee" || s === "schneenacht" ? "schnee" : null;
-  const box = v.szene;
+  const fall = faellt(wetter), stark = wetter === "pouring", box = v.szene;
+  const stellen = STELLEN[ansicht].filter((x) => (kameras || !x.ziel.startsWith("kamera")) && (auto.da || x.ziel !== "auto"));
+  // Auf dem Handy sind die Geräte winzig: Es zählt das nächste im Umkreis eines Fingers
+  const finde = (e: MouseEvent<HTMLElement>, umkreis: number) => {
+    const r = e.currentTarget.getBoundingClientRect(), f = box.b / r.width, p = [(e.clientX - r.left) * f + box.x, (e.clientY - r.top) * f + box.y];
+    const [d, x] = stellen.map((y) => [abstand(p, y), y] as const).reduce((a, b) => (b[0] < a[0] ? b : a), [Infinity, null as Stelle | null] as readonly [number, Stelle | null]);
+    return d <= umkreis * f ? x!.ziel : null;
+  };
+  const knopf = (e: MouseEvent) => !!(e.target as Element).closest("button:not(.stelle)");
 
   return (
-    <div className="haus" role="group" aria-label="Energie im Haus" data-stimmung={s} data-ansicht={ansicht}>
+    <div className="haus" role="group" aria-label="Energie im Haus" data-stimmung={s} data-ansicht={ansicht} data-nah={nah ?? undefined}
+      onMouseMove={(e) => setNah(knopf(e) ? null : finde(e, 6))} onMouseLeave={() => setNah(null)}
+      onClick={(e) => { if (!e.detail || knopf(e)) return; const z = finde(e, 26); if (z) onZiel(z); }}>
+      <Himmel bild={himmel} />
+      {himmel.sterne && <Sterne />}
+      {fall && <Niederschlag art={fall} breite={box.b} hoehe={box.h} stark={stark} hinten />}
       <div className="drehung" ref={drehung} key={ansicht}>
         <div className="schatten" />
-        <div className="ebene" style={lage(v.bild, box)}>
+        <div className="ebene" style={lage(BILD[ansicht], box)}>
           <Bilder art={ansicht} stimmung={bild(s)} />
           {s === "gewitter" && <Blitze><img src={`/haus/${ansicht}-blitz.webp`} alt="" draggable={false} /></Blitze>}
         </div>
@@ -217,25 +255,36 @@ export function Haus({ daten, weg, umgebung = LEER, onKamera }: { daten: Daten; 
             </>
           ) : <Linie pfad={LINIEN.garten} wert={solar.kw} farbe={FARBE.solar} />}
         </svg>
-        {fall && <Niederschlag art={fall} breite={box.b} hoehe={box.h} boden={v.boden} />}
+        {fall && <Niederschlag art={fall} breite={box.b} hoehe={box.h} stark={stark} boden={v.boden} />}
         {s === "gewitter" && <Blitze><img className="strahl" src="/haus/blitz-strahl.webp" alt="" draggable={false} style={{ ...lage(v.blitz, box), scale: strasse ? undefined : "-1 1" }} /></Blitze>}
       </div>
-      <Anzeige ort={ort(v.solar, box)} wert={kw(solar.kw)} text="Solar" farbe={FARBE.solar} />
-      <Anzeige ort={ort(v.haushalt, box)} links={strasse} wert={kw(haushalt.kw)} text="Haushalt" farbe={FARBE.haushalt} />
-      <Anzeige ort={ort(v.auto, box)} links={!strasse} text={autoText}
+      <svg className="umrisse" viewBox={`${box.x} ${box.y} ${box.b} ${box.h}`} aria-hidden>
+        {stellen.filter((x) => !x.rund).map((x) => <path key={x.ziel} d={`M${x.ecken.map((p) => p.join(" ")).join("L")}Z`} className={nah === x.ziel ? "an" : ""} />)}
+      </svg>
+      {stellen.map((x) => {
+        const r = x.rund ? { x: x.ecken[0][0] - x.rund, y: x.ecken[0][1] - x.rund, b: x.rund * 2, h: x.rund * 2 } : umriss(x.ecken);
+        return (
+          <button key={x.ziel} type="button" className={`stelle${x.rund ? " kamera" : ""}${nah === x.ziel ? " an" : ""}`} data-ziel={x.ziel} style={lage(r, box)} aria-label={x.name} title={x.name}
+            onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setNah(x.ziel); }} onBlur={() => setNah(null)} onClick={(e) => { if (!e.detail) onZiel(x.ziel); }}>{x.punkt ? <u style={ort(x.punkt, r)} /> : <i />}</button>
+        );
+      })}
+      {umgebung.temperatur != null && wetter && (
+        <button type="button" className="wetterlage" aria-label={`Wetter: ${zahl(umgebung.temperatur)} Grad, ${WETTER_TEXT[wetter] ?? ""}. Vorhersage zeigen`} onClick={() => onZiel("wetter")}>
+          <WetterZeichen wetter={wetter} nacht={draussen.sonne < -1} /><strong>{zahl(umgebung.temperatur)}°</strong><span>{WETTER_TEXT[wetter]}</span>
+        </button>
+      )}
+      <Anzeige ort={ort(v.solar, box)} wert={kw(solar.kw)} text="Solar" farbe={FARBE.solar} onClick={() => onZiel("solar")} />
+      <Anzeige ort={ort(v.haushalt, box)} links={strasse} wert={kw(haushalt.kw)} text="Haushalt" farbe={FARBE.haushalt} onClick={() => onZiel("wechselrichter")} />
+      {v.auto && <Anzeige ort={ort(v.auto, box)} text={autoText} onClick={() => onZiel("auto")}
         {...(laedt && auto.kw !== null ? { wert: kw(auto.kw) }
           : auto.da && auto.ladestand !== null ? { wert: String(auto.ladestand), einheit: "%" }
-          : { wert: !auto.da ? "Unterwegs" : laedt ? "Lädt" : amKabel ? "Am Kabel" : auto.da_bekannt ? "Zu Hause" : "BMW iX3", einheit: "" })} />
-      <Anzeige ort={unten(v.netz, box)} links wert={kw(netz.kw)} farbe={FARBE.netz} text={netz.zustand === "einspeisung" ? "Einspeisung" : netz.zustand === "ruht" ? "Netz" : "Netzbezug"} />
+          : { wert: !auto.da ? "Unterwegs" : laedt ? "Lädt" : amKabel ? "Am Kabel" : auto.da_bekannt ? "Zu Hause" : "BMW iX3", einheit: "" })} />}
+      <Anzeige ort={unten(v.netz, box)} links wert={kw(netz.kw)} farbe={FARBE.netz} text={netz.zustand === "einspeisung" ? "Einspeisung" : netz.zustand === "ruht" ? "Netz" : "Netzbezug"} onClick={() => onZiel("wechselrichter")} />
       <Anzeige ort={unten(v.batterie, box)} wert={batterie.prozent === null ? "–" : String(batterie.prozent)} einheit="%"
         text={batterie.zustand === null ? "Batterie" : batterie.zustand === "ruht" ? (batterie.leer ? "Batterie leer" : "Batterie ruht")
-          : `${BATTERIE_TEXT[batterie.zustand]} ${kw(batterie.kw)} kW`}>
+          : `${BATTERIE_TEXT[batterie.zustand]} ${kw(batterie.kw)} kW`} onClick={() => onZiel("batterie")}>
         <BatterieZeichen b={batterie} />
       </Anzeige>
-      {strasse && onKamera && KAMERAS.map((k) => (
-        <button key={k.nr} type="button" className="kamera" style={ort([k.x, k.y], box)} aria-label={`${k.name}: Livebild zeigen`} title={k.name}
-          onClick={() => onKamera(k.nr)}><i /></button>
-      ))}
       <button type="button" className="wenden" aria-label={strasse ? "Gartenseite zeigen" : "Straßenseite zeigen"} title={strasse ? "Gartenseite" : "Straßenseite"}
         onClick={() => setAnsicht(strasse ? "garten" : "strasse")}>
         <svg viewBox="0 0 24 24" aria-hidden><path d="M20 11A8 8 0 0 0 5.8 7L4 9M4 4.5V9h4.5M4 13a8 8 0 0 0 14.2 4l1.8-2M20 19.5V15h-4.5" /></svg><span>{strasse ? "Garten" : "Straße"}</span>

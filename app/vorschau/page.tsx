@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Daten } from "../daten";
 import { Seite } from "../seite";
 
-const WETTER = { "": "trocken", rainy: "Regen", lightning: "Gewitter", snowy: "Schnee" };
+const WETTER = { "": "trocken", partlycloudy: "teils bewölkt", cloudy: "bewölkt", fog: "Nebel", rainy: "Regen", lightning: "Gewitter", snowy: "Schnee" };
 const AUTO = { laedt: "lädt", angesteckt: "angesteckt", frei: "parkt", weg: "unterwegs" };
 
 export default function Vorschau() {
@@ -22,8 +22,10 @@ export default function Vorschau() {
     batterie: {
       prozent, kw: batterie, zustand: Math.abs(batterie) < 0.05 ? "ruht" : batterie > 0 ? "entlaedt" : "laedt",
       balken: Math.max(1, Math.ceil(prozent / 20)), balken_max: 5, leer: prozent < 10,
+      inhalt_kwh: prozent / 10, groesse_kwh: 10,
     },
     auto: { da: auto !== "weg", da_bekannt: true, stecker: auto === "weg" ? "frei" : auto, kw: wallbox, ladestand: null },
+    technik: { volt: 231, hertz: 50, am_netz: true },
   };
   const regler = (name: string, wert: number, setze: (v: number) => void, min: number, max: number, schritt: number, einheit: string) => (
     <label>

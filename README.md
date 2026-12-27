@@ -6,8 +6,11 @@ Die Werte kommen von [my-home-api](https://github.com/WrobelXXL/my-home-api), di
 - **Batterie:** fünf Balken, von unten nach oben immer heller grün. Unter 10 % ist sie rot, beim Laden pulsiert der nächste Balken.
 - **Auto:** Ist es weg, ist der Carport leer. Am Kabel ist es mit der Wallbox verbunden, beim Laden fließt es grün durchs Kabel.
 - **Licht und Wetter:** Tag, Nacht, Sonnenaufgang, Sonnenuntergang, Regen, Gewitter und Schnee, am Tag und in der Nacht.
-  Regen, Schnee und Blitze bewegen sich.
+  Wolken ziehen, nachts stehen Sterne am Himmel, Regen, Schnee und Blitze bewegen sich.
 - **Zwei Seiten:** Der Knopf unten links dreht das Haus von der Straße zum Garten und zurück.
+- **Geräte anklicken:** Solaranlage, Wechselrichter, Batterie, Wallbox und Auto öffnen ein Fenster mit den Werten von jetzt
+  und dem Verlauf für heute, die Woche und den Monat. Aufgezeichnet wird, seit die API mit Verlauf läuft.
+- **Wetter:** In Home Assistant steht oben links das Wetter, ein Klick zeigt die Vorhersage für Stunden und Tage.
 - **Kameras:** Ein Klick auf eine der beiden Kameras zeigt ihr Livebild, nur in Home Assistant.
 
 ## In Coolify einrichten
@@ -42,8 +45,9 @@ Läuft Home Assistant über `https://`, muss auch diese Seite ein gültiges Zert
 
 ## Aufbau
 
-`app/haus.tsx` das Haus mit allen Ebenen · `app/stimmung.ts` welches Bild bei welchem Wetter · `app/wetter.tsx` Regen,
-Schnee und Blitze · `app/daten.ts` fragt die API ab · `app/karte` und `public/karte.js` Karte für Home Assistant ·
+`app/haus.tsx` das Haus mit allen Ebenen · `app/stimmung.ts` welches Bild bei welchem Wetter · `app/wetter.tsx` Wolken,
+Regen, Schnee und Blitze · `app/geraete.tsx` und `app/diagramm.tsx` Statistik · `app/vorhersage.tsx` Wetterfenster ·
+`app/daten.ts` fragt die API ab · `app/karte` und `public/karte.js` Karte für Home Assistant ·
 `app/vorschau` zum Ausprobieren · `public/haus` Bilder: `strasse-*` und `garten-*` ohne Auto, `auto-*` nur das Auto
 
 Die Bilder sind mit Higgsfield erzeugt. Schrift: [Figtree](https://github.com/erikdkennedy/figtree) (OFL 1.1).
