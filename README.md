@@ -10,12 +10,12 @@ Die Werte kommen von [my-home-api](https://github.com/WrobelXXL/my-home-api), di
 ## In Coolify einrichten
 
 1. Neue Ressource → **Public Repository** → `https://github.com/WrobelXXL/my-home-web`, Build Pack **Docker Compose**.
-2. **Deploy**. Einzutragen ist nichts, solange beide auf demselben Raspi laufen.
-3. Im Browser `http://<IP des Raspi>:3091` öffnen. Unter `/vorschau` lässt sich alles mit ausgedachten Werten ausprobieren.
+2. Als Domain eine eigene Adresse mit **`http://`** eintragen, z. B. `http://haus.local`, dann **Deploy**. Variablen sind
+   nicht nötig, solange Webseite und API im selben Coolify laufen.
+3. Die Domain im Browser öffnen. Unter `/vorschau` lässt sich alles mit ausgedachten Werten ausprobieren.
 
-Freiwillig: `WEB_PORT` (3091), `API_URL` (`http://host.docker.internal:8091`) und `HOME_ASSISTANT` (siehe unten).
+Freiwillig: `API_URL` (`http://my-home-api:8000`) und `HOME_ASSISTANT` (siehe unten).
 Nach einer Änderung an `API_URL` oder `HOME_ASSISTANT` neu deployen, die Werte werden beim Bauen eingetragen.
-Eine eigene Domain in Coolify mit **`http://`** eintragen, z. B. `http://haus.local`.
 
 Die Seite hat keinen Login und zeigt, ob das Auto da ist. Sie gehört nur ins Heimnetz.
 

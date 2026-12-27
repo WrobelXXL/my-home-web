@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // Der Browser spricht nur mit dieser Webseite, sie reicht /api an die API weiter (Repo my-home-api).
 // Der Wert wird beim Bauen fest eingetragen.
-const API = process.env.API_URL || "http://host.docker.internal:8091";
+const API = process.env.API_URL || "http://my-home-api:8000";
 
 // Nur diese Adressen dürfen die Karte (app/karte) einbetten, mehrere mit Leerzeichen getrennt.
 // Dazu kommt immer "home" im selben Netz: über haus.beispiel aufgerufen darf auch http://home.beispiel

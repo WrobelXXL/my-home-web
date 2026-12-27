@@ -3,15 +3,19 @@ services:
     build:
       context: .
       args:
-        # Nur nötig, wenn die API nicht auf demselben Raspi oder an einem anderen Port läuft
-        API_URL: ${API_URL:-http://host.docker.internal:8091}
+        # Nur nötig, wenn die API nicht im selben Coolify läuft
+        API_URL: ${API_URL:-http://my-home-api:8000}
         # Adresse von Home Assistant, damit die Karte dort angezeigt werden darf
         HOME_ASSISTANT: ${HOME_ASSISTANT:-http://home.local http://homeassistant.local:8123}
     restart: unless-stopped
-    ports:
-      - "${WEB_PORT:-3091}:3000"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"      # so erreicht die Webseite die API auf demselben Raspi
+    # Kein offener Port: Coolify leitet die Domain hierher
+    expose: ["3000"]
+    networks: [default, coolify]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     init: true
+
+networks:
+  # Dieses Netz legt Coolify selbst an. Darin finden sich Webseite und API über ihre Namen
+  coolify:
+    external: true
