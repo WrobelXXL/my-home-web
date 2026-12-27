@@ -31,9 +31,6 @@ Die Seite hat keinen Login und zeigt, ob das Auto da ist. Sie gehört nur ins He
    Webseite), Typ **JavaScript-Modul**.
 3. Dashboard bearbeiten → Karte hinzufügen → **Mein Haus**.
 
-Ein Klick aufs Haus zeigt es groß über dem Dashboard, noch ein Klick oder Escape schließt es wieder. Auf einem hochkant
-gehaltenen Handy liegt es dann quer.
-
 Das Wetter nimmt die Karte aus der ersten Wetter-Entität in Home Assistant, den Stand der Sonne aus `sun.sun`. Die eigene
 Seite kennt das Wetter nur, wenn in der API `WETTER` gesetzt ist.
 

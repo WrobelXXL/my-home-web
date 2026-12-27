@@ -138,15 +138,14 @@ const LINIEN = {
 };
 
 function Linie({ pfad, wert, farbe, zurueck }: { pfad: string; wert: number | null; farbe: string; zurueck?: boolean }) {
-  const an = wert !== null && Math.abs(wert) >= 0.05;
-  const dauer = Math.max(0.7, 3.2 - Math.log2(1 + Math.abs(wert ?? 0)) * 0.8);     // mehr Strom, schneller
+  if (wert === null || Math.abs(wert) < 0.05) return null;          // ohne Strom ist auch keine Leitung zu sehen
+  const dauer = Math.max(0.7, 3.2 - Math.log2(1 + Math.abs(wert)) * 0.8);     // mehr Strom, schneller
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={pfad} className="leitung" />
-      {an && <path d={pfad} stroke={farbe} strokeWidth="6" opacity=".45" />}
-      {an && <path d={pfad} stroke={farbe} strokeWidth="18" opacity=".14" />}
-      {an && <path d={pfad} stroke={farbe} strokeWidth="8" className={`fluss${zurueck ? " zurueck" : ""}`}
-        style={{ "--dauer": `${dauer.toFixed(2)}s` } as CSSProperties} />}
+      <path d={pfad} stroke={farbe} strokeWidth="6" opacity=".45" />
+      <path d={pfad} stroke={farbe} strokeWidth="18" opacity=".14" />
+      <path d={pfad} stroke={farbe} strokeWidth="8" className={`fluss${zurueck ? " zurueck" : ""}`}
+        style={{ "--dauer": `${dauer.toFixed(2)}s` } as CSSProperties} />
     </g>
   );
 }
@@ -235,10 +234,10 @@ export function Haus({ daten, weg, umgebung = LEER, onKamera }: { daten: Daten; 
       </Anzeige>
       {strasse && onKamera && KAMERAS.map((k) => (
         <button key={k.nr} type="button" className="kamera" style={ort([k.x, k.y], box)} aria-label={`${k.name}: Livebild zeigen`} title={k.name}
-          onClick={(e) => { e.stopPropagation(); onKamera(k.nr); }}><i /></button>
+          onClick={() => onKamera(k.nr)}><i /></button>
       ))}
       <button type="button" className="wenden" aria-label={strasse ? "Gartenseite zeigen" : "Straßenseite zeigen"} title={strasse ? "Gartenseite" : "Straßenseite"}
-        onClick={(e) => { e.stopPropagation(); setAnsicht(strasse ? "garten" : "strasse"); }}>
+        onClick={() => setAnsicht(strasse ? "garten" : "strasse")}>
         <svg viewBox="0 0 24 24" aria-hidden><path d="M20 11A8 8 0 0 0 5.8 7L4 9M4 4.5V9h4.5M4 13a8 8 0 0 0 14.2 4l1.8-2M20 19.5V15h-4.5" /></svg><span>{strasse ? "Garten" : "Straße"}</span>
       </button>
       {meldung && <p className="meldung" role="status">{meldung}</p>}
