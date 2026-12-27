@@ -28,6 +28,9 @@ Die Seite hat keinen Login und zeigt, ob das Auto da ist. Sie gehört nur ins He
    Webseite), Typ **JavaScript-Modul**.
 3. Dashboard bearbeiten → Karte hinzufügen → **Mein Haus**.
 
+Ein Klick aufs Haus zeigt es groß über dem Dashboard, noch ein Klick oder Escape schließt es wieder. Auf einem hochkant
+gehaltenen Handy liegt es dann quer.
+
 Läuft Home Assistant über `https://`, muss auch diese Seite ein gültiges Zertifikat haben.
 
 ## Aufbau
