@@ -1,5 +1,5 @@
 "use client";
-// Das Haus aus einzelnen Ebenen: Bild je nach Stimmung, Auto, Balken der Batterie, Stromlinien, Wetter, Kameras.
+// Das Haus aus einzelnen Ebenen: Bild je nach Stimmung, Auto, Ring der Batterie, Stromlinien, Wetter, Kameras.
 // Es gibt zwei Ansichten, Straße und Garten. Alle Punkte sind in den Maßen des Originalbilds (2496 x 1664) angegeben.
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { Daten } from "./daten";
@@ -20,7 +20,7 @@ const SEITEN: Record<Ansicht, Seite> = {
   strasse: {
     szene: { x: 48, y: -90, b: 2400, h: 1680 }, blitz: { x: 1480, y: 0, b: 800, h: 430 },
     boden: [[1150, 1230, 1364, 1500, 2050, 1190], [560, 1060, 1090, 1330, 1150, 1230], [710, 190, 1570, 235, 1100, 890], [1570, 235, 1920, 725, 1100, 890]],
-    zeiger: ["M810 -70 V172", "M560 190 V640 H696", "M1900 300 V962", "M975 1336 V1575", "M1306 1124 L1680 1316 V1575"],
+    zeiger: ["M810 -70 V172", "M560 190 V640 H696", "M1900 300 V962", "M975 1336 V1575", "M1316 1126 L1680 1316 V1575"],
     solar: [810, -70], haushalt: [560, 190], auto: [1900, 300], netz: 975, batterie: 1680,
   },
   garten: {
@@ -33,14 +33,14 @@ const SEITEN: Record<Ansicht, Seite> = {
 
 // ---------- Was man anklicken kann ----------
 
-export type Ziel = Geraet | "kamera1" | "kamera2" | "wetter";
+export type Ziel = Geraet | "kamera1" | "kamera2" | "wetter" | "energie";
 type Stelle = { ziel: Ziel; name: string; ecken: number[][]; rund?: number; punkt?: number[] };          // rund: ein Kreis um die einzige Ecke, punkt: Hinweis, dass man hier klicken kann
 const STELLEN: Record<Ansicht, Stelle[]> = {
   strasse: [
     { ziel: "kamera1", name: "Kamera am Haus: Livebild zeigen", ecken: [[1177, 929]], rund: 38 },
     { ziel: "kamera2", name: "Kamera am Carport: Livebild zeigen", ecken: [[1962, 955]], rund: 38 },
     { ziel: "wechselrichter", name: GERAETE.wechselrichter, ecken: [[1142, 984], [1214, 972], [1216, 1064], [1144, 1082]], punkt: [1200, 992] },
-    { ziel: "batterie", name: GERAETE.batterie, ecken: [[1255, 950], [1330, 936], [1332, 1118], [1270, 1134], [1256, 1128]], punkt: [1306, 946] },
+    { ziel: "batterie", name: GERAETE.batterie, ecken: [[1246, 965], [1330, 944], [1355, 952], [1355, 1112], [1274, 1138], [1248, 1128]], punkt: [1338, 970] },
     { ziel: "auto", name: GERAETE.auto, ecken: [[1586, 1062], [1690, 966], [1800, 944], [1930, 966], [1956, 1010], [1952, 1110], [1770, 1192], [1590, 1142]], punkt: [1740, 1040] },
     { ziel: "wallbox", name: GERAETE.wallbox, ecken: [[1604, 930], [1636, 922], [1640, 976], [1608, 984]], punkt: [1622, 908] },
   ],
@@ -78,14 +78,6 @@ function Bilder({ art, stimmung: s }: { art: string; stimmung: Stimmung }) {
 
 const GRUEN = ["#1f9d4d", "#27b659", "#34cc68", "#4ade7b", "#7df0a0"];   // von unten nach oben immer heller
 const ROT = "#ff3b30";
-// Die dunkle Glasfront: oben links, oben rechts, unten rechts, unten links
-const FRONT = [[1285, 967], [1326, 956], [1326, 1101], [1285, 1113]];
-
-function punkt(u: number, v: number) {                              // u nach rechts, v nach unten, je 0 bis 1
-  const [ol, or, ur, ul] = FRONT, m = (a: number[], b: number[], t: number) => a.map((x, i) => x + (b[i] - x) * t);
-  return m(m(ol, or, u), m(ul, ur, u), v).map((x) => x.toFixed(1)).join(" ");
-}
-
 function balken(b: Daten["batterie"]) {
   const an = b.balken ?? 0;
   return Array.from({ length: b.balken_max }, (_, i) => ({
@@ -95,22 +87,18 @@ function balken(b: Daten["batterie"]) {
   }));
 }
 
+/** Der Ring auf der Front der sonnenBatterie zeigt den Ladestand. Gezeichnet auf 100 x 150, die Matrix legt es schräg auf die Front */
 function Batterie({ b }: { b: Daten["batterie"] }) {
-  const n = b.balken_max, hoch = 0.92 / n;
+  const umfang = 2 * Math.PI * 25, farbe = b.leer ? ROT : GRUEN[2], an = b.leer ? 0.06 : (b.prozent ?? 0) / 100;
   return (
-    <g>
-      <path d={`M${punkt(0, 0)}L${punkt(1, 0)}L${punkt(1, 1)}L${punkt(0, 1)}Z`} fill="#0b0f10" />
-      {balken(b).map(({ farbe, art }, i) => {
-        const u = 0.96 - i * hoch, o = u - hoch + 0.03;
-        const d = `M${punkt(0.1, o)}L${punkt(0.9, o)}L${punkt(0.9, u)}L${punkt(0.1, u)}Z`;
-        return (
-          <g key={i}>
-            <path d={d} fill="#263033" />
-            {farbe && <path d={d} fill={farbe} className={art} stroke={farbe} strokeWidth="6" strokeOpacity=".28" />}
-            {!farbe && art && <path d={d} fill={b.leer ? ROT : GRUEN[i] ?? GRUEN[0]} className={art} />}
-          </g>
-        );
-      })}
+    <g transform="matrix(.824 -.198 0 1.06 1272.3 971.5)" fill="none">
+      <circle cx="50" cy="60" r="25" stroke="#8d918b" strokeWidth="8" opacity=".5" />
+      {an > 0 && (
+        <g stroke={farbe} strokeLinecap="round" strokeDasharray={umfang} strokeDashoffset={umfang * (1 - an)} className={b.leer ? "warnt" : b.zustand === "laedt" ? "kommt" : ""}>
+          <circle cx="50" cy="60" r="25" strokeWidth="17" opacity=".25" transform="rotate(-90 50 60)" /><circle cx="50" cy="60" r="25" strokeWidth="9" transform="rotate(-90 50 60)" />
+        </g>
+      )}
+      <text x="51" y="107" textAnchor="middle" fontSize="13" letterSpacing="2.4" fill="#5d5f5a">sonnen</text>
     </g>
   );
 }
@@ -154,7 +142,7 @@ const LINIEN = {
   solar: "M810 178 L1163 874 Q1179 906 1179 930 L1179 978",
   haushalt: "M1146 1030 L1112 1036 Q1090 1040 1072 1032 L894 951 Q872 941 870 915 L862 722",
   netz: "M1165 1080 L1165 1150 Q1165 1166 1181 1174 L1222 1195 Q1240 1204 1222 1212 L975 1328",
-  batterie: "M1180 1078 L1180 1094 Q1180 1102 1189 1100 L1262 1081",
+  batterie: "M1180 1078 L1180 1094 Q1180 1102 1189 1100 L1248 1085",
   auto: "M1200 976 L1200 928 Q1200 910 1218 906 L1604 826 Q1624 822 1624 842 L1624 922",
   garten: "M1173 528 L1368 252",
 };
@@ -288,6 +276,9 @@ export function Haus({ daten, weg, umgebung = LEER, kameras, onZiel }: { daten: 
       <button type="button" className="wenden" aria-label={strasse ? "Gartenseite zeigen" : "Straßenseite zeigen"} title={strasse ? "Gartenseite" : "Straßenseite"}
         onClick={() => setAnsicht(strasse ? "garten" : "strasse")}>
         <svg viewBox="0 0 24 24" aria-hidden><path d="M20 11A8 8 0 0 0 5.8 7L4 9M4 4.5V9h4.5M4 13a8 8 0 0 0 14.2 4l1.8-2M20 19.5V15h-4.5" /></svg><span>{strasse ? "Garten" : "Straße"}</span>
+      </button>
+      <button type="button" className="mehr" aria-label="Energie: Tag, Woche, Monat und Jahr zeigen" title="Energie" onClick={() => onZiel("energie")}>
+        <svg viewBox="0 0 24 24" aria-hidden><path d="M4 20V13.5M9.3 20V8M14.7 20V11M20 20V4" /></svg><span>Statistik</span>
       </button>
       {meldung && <p className="meldung" role="status">{meldung}</p>}
     </div>

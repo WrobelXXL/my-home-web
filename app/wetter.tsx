@@ -1,21 +1,24 @@
 "use client";
 // Wolken, Sterne, Regen, Schnee und Blitze. Gezeichnet wird nur, solange man es sieht
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Himmelsbild } from "./stimmung";
 
 const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Ruft male mit den Sekunden seit dem letzten Bild auf, höchstens bilder-mal je Sekunde. Pause, wenn nichts zu sehen ist */
+/** Ruft male mit den Sekunden seit dem letzten Bild auf, höchstens bilder-mal je Sekunde. Pause, wenn nichts zu sehen ist.
+    Wolken, Regen und Schnee sind leise Bewegung und laufen auch, wenn das Gerät Animationen reduziert, dann halb so schnell.
+    Ganz weg bleiben dort nur die Blitze */
 function schleife(c: HTMLCanvasElement, bilder: number, male: (dt: number) => void) {
   let nr = 0, zuletzt = 0, da = true;
+  const tempo = ruhig() ? 0.5 : 1;
   const lauf = (t: number) => {
     nr = requestAnimationFrame(lauf);
     if (!da || t - zuletzt < 1000 / bilder - 2) return;
-    male(Math.min(0.05, (t - zuletzt) / 1000)); zuletzt = t;
+    male(Math.min(0.05, (t - zuletzt) / 1000) * tempo); zuletzt = t;
   };
-  const blick = new IntersectionObserver(([e]) => { da = e.isIntersecting; });
+  const blick = new IntersectionObserver((alle) => { da = alle.at(-1)!.isIntersecting; });      // es kommen mehrere auf einmal, der letzte Stand zählt
   blick.observe(c);
-  if (!ruhig()) nr = requestAnimationFrame(lauf);
+  nr = requestAnimationFrame(lauf);
   return () => { cancelAnimationFrame(nr); blick.disconnect(); };
 }
 
@@ -46,11 +49,15 @@ const farbe = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16
 
 /** Ziehende Wolken. voll: mit Himmel dahinter, sonst durchsichtig für das Haus auf dem Dashboard */
 export function Himmel({ bild, voll }: { bild: Himmelsbild; voll?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null), jetzt = useRef(bild);
+  const ref = useRef<HTMLCanvasElement>(null), jetzt = useRef(bild), [neu, setNeu] = useState(0);
   useEffect(() => { jetzt.current = bild; }, [bild]);
   useEffect(() => {
     const c = ref.current!, gl = c.getContext("webgl", { premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
     if (!gl) return;                                                // ohne WebGL bleibt der Verlauf dahinter
+    // Handys werfen die Grafik weg, wenn die App länger im Hintergrund war. Danach fängt der Himmel mit neuer Leinwand von vorn an
+    const weg = () => setNeu((n) => n + 1);
+    if (gl.isContextLost()) { const uhr = setTimeout(weg, 1000); return () => clearTimeout(uhr); }
+    c.addEventListener("webglcontextlost", weg);
     const prog = gl.createProgram()!;
     for (const [art, text] of [[gl.VERTEX_SHADER, ECKEN], [gl.FRAGMENT_SHADER, WOLKEN]] as const) {
       const s = gl.createShader(art)!;
@@ -82,9 +89,9 @@ export function Himmel({ bild, voll }: { bild: Himmelsbild; voll?: boolean }) {
     });
     groesse.observe(c);
     const halt = schleife(c, 30, male);
-    return () => { halt(); groesse.disconnect(); gl.deleteProgram(prog); };
-  }, [voll]);
-  return <canvas ref={ref} className={`himmelsbild${voll ? " voll" : ""}`} aria-hidden />;
+    return () => { c.removeEventListener("webglcontextlost", weg); halt(); groesse.disconnect(); gl.deleteProgram(prog); };
+  }, [voll, neu]);
+  return <canvas key={neu} ref={ref} className={`himmelsbild${voll ? " voll" : ""}`} aria-hidden />;
 }
 
 // Immer dieselben Sterne, damit Server und Browser dasselbe zeichnen
@@ -124,7 +131,7 @@ export function Niederschlag({ art, breite, hoehe, stark, hinten, boden }: Fall)
   useEffect(() => {
     const c = ref.current!, g = c.getContext("2d")!, regen = art === "regen", z = Math.random, bild = stempel(art), rund = Math.PI * 2;
     const flaeche = (breite * hoehe) / (2400 * 1680);                // auf kleinen Flächen entsprechend weniger
-    const menge = (regen ? (hinten ? 320 : 170) * (stark ? 1.8 : 1) : hinten ? 170 : 110) * Math.max(0.35, flaeche);
+    const menge = (regen ? (hinten ? 320 : 170) * (stark ? 1.8 : 1) : hinten ? 170 : 110) * (hinten || boden ? Math.max(0.35, flaeche) : 1);     // im Wetterfenster fällt er überall
     // tief: 0 = weit weg, 1 = ganz vorn. Vorn ist alles größer und schneller
     const teile = Array.from({ length: Math.round(menge) }, () => ({ x: z() * breite * 1.2, y: z() * hoehe, tief: hinten ? z() * 0.45 : 0.25 + 0.75 * z() ** 2.2, s: z() * rund }));
     const tropfen: { x: number; y: number; vx: number; vy: number; t: number }[] = [], ringe: { x: number; y: number; t: number }[] = [];
@@ -140,8 +147,9 @@ export function Niederschlag({ art, breite, hoehe, stark, hinten, boden }: Fall)
 
     const male = (dt: number) => {
       const k = c.width / breite;
-      g.setTransform(k, 0, 0, k, 0, 0);
-      g.clearRect(0, 0, breite, hoehe);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, c.width, c.height);                          // alles, denn die Leinwand kann höher sein als hoehe
+      const hoehe = Math.max(1, c.height / k);
       for (const t of teile) {
         if (regen) {
           const v = 1500 + 2300 * t.tief, l = 40 + 150 * t.tief ** 1.4, b = 1.8 + 3.4 * t.tief;

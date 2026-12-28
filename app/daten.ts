@@ -13,22 +13,26 @@ export type Daten = {
   batterie: {
     prozent: number | null; kw: number | null; zustand: "laedt" | "entlaedt" | "ruht" | null;
     balken: number | null; balken_max: number; leer: boolean | null;
-    inhalt_kwh?: number | null; groesse_kwh?: number | null; stunden?: number | null;     // so lange lädt oder reicht sie noch
+    inhalt_kwh?: number | null; groesse_kwh?: number | null; zyklen?: number | null; stunden?: number | null;     // so lange lädt oder reicht sie noch
   };
   auto: {
     da: boolean; da_bekannt: boolean; stecker: "laedt" | "angesteckt" | "frei" | null;
     kw: number | null; ladestand: number | null;
   };
-  technik?: { volt: number | null; hertz: number | null; am_netz: boolean | null };
+  technik?: { betriebsart?: string | null; volt: number | null; hertz: number | null; am_netz: boolean | null };
 };
 
-const ENERGIEN = ["solar", "haushalt", "bezug", "einspeisung", "geladen", "entladen", "auto"] as const;
+/** Angaben zur Batterie aus den Einstellungen der Karte in Home Assistant, alle freiwillig */
+export type Schild = { modell?: string; kapazitaet?: number; serie?: string; zyklen?: number; stand?: string };
+
+const ENERGIEN = ["solar", "haushalt", "direkt", "bezug", "einspeisung", "geladen", "entladen", "auto"] as const;
 export type Energien = Record<(typeof ENERGIEN)[number], number | null>;
-export type Zeitraum = "tag" | "woche" | "monat";
-/** tag: kW alle paar Minuten, woche und monat: kWh je Tag. Zeiten in Sekunden seit 1970 */
+export type Zeitraum = "tag" | "woche" | "monat" | "jahr";
+/** tag: kW alle paar Minuten, woche und monat: kWh je Tag, jahr: je Monat. Zeiten in Sekunden seit 1970.
+    zurueck: 0 = jetzt, 1 = gestern, letzte Woche und so weiter */
 export type Verlauf = {
-  zeitraum: Zeitraum; von: number; bis: number; schritt: number; seit: number | null;
-  punkte: (Energien & { zeit: number; prozent?: number | null; ladestand?: number | null })[]; summen: Energien | null;
+  zeitraum: Zeitraum; zurueck: number; von: number; bis: number; schritt: number; seit: number | null;
+  punkte: (Energien & { zeit: number; prozent?: number | null; prozent_min?: number | null; prozent_max?: number | null; ladestand?: number | null })[]; summen: Energien | null;
 };
 
 const PAUSE = 5000;
@@ -66,24 +70,24 @@ export function useDaten() {
 }
 
 /** Statistik für einen Zeitraum, jede Minute frisch. undefined = lädt noch, null = gibt es nicht */
-export function useVerlauf(zeitraum: Zeitraum) {
+export function useVerlauf(zeitraum: Zeitraum, zurueck = 0) {
   const [verlauf, setVerlauf] = useState<Verlauf | null>();
   useEffect(() => {
     let ende = false;
     const frage = async () => {
       if (document.hidden) return;
       try {
-        const a = await fetch(`/api/verlauf?zeitraum=${zeitraum}`, { signal: AbortSignal.timeout(8000) });
+        const a = await fetch(`/api/verlauf?zeitraum=${zeitraum}&zurueck=${zurueck}`, { signal: AbortSignal.timeout(8000) });
         if (!a.ok) throw new Error(String(a.status));
         const v = await a.json();
         if (!ende) setVerlauf(v);
       } catch {
-        if (!ende) setVerlauf((alt) => (alt?.zeitraum === zeitraum ? alt : null));
+        if (!ende) setVerlauf((alt) => (alt?.zeitraum === zeitraum && alt.zurueck === zurueck ? alt : null));
       }
     };
     void frage();
     const uhr = setInterval(frage, 60_000);
     return () => { ende = true; clearInterval(uhr); };
-  }, [zeitraum]);
-  return verlauf && verlauf.zeitraum !== zeitraum ? undefined : verlauf;
+  }, [zeitraum, zurueck]);
+  return verlauf && (verlauf.zeitraum !== zeitraum || verlauf.zurueck !== zurueck) ? undefined : verlauf;
 }

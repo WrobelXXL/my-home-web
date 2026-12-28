@@ -3,15 +3,18 @@
 Das Haus im Browser und als durchsichtige Karte in Home Assistant: Solar, Haushalt, Netz, Batterie, Wallbox und Auto.
 Die Werte kommen von [my-home-api](https://github.com/WrobelXXL/my-home-api), die zuerst eingerichtet sein muss.
 
-- **Batterie:** fünf Balken, von unten nach oben immer heller grün. Unter 10 % ist sie rot, beim Laden pulsiert der nächste Balken.
+- **Batterie:** Der Ring auf dem Schrank zeigt den Ladestand. Unter 10 % ist er rot, beim Laden pulsiert er.
 - **Auto:** Ist es weg, ist der Carport leer. Am Kabel ist es mit der Wallbox verbunden, beim Laden fließt es grün durchs Kabel.
 - **Licht und Wetter:** Tag, Nacht, Sonnenaufgang, Sonnenuntergang, Regen, Gewitter und Schnee, am Tag und in der Nacht.
   Wolken ziehen, nachts stehen Sterne am Himmel, Regen, Schnee und Blitze bewegen sich.
 - **Zwei Seiten:** Der Knopf unten links dreht das Haus von der Straße zum Garten und zurück.
 - **Geräte anklicken:** Solaranlage, Wechselrichter, Batterie, Wallbox und Auto öffnen ein Fenster mit den Werten von jetzt
-  und dem Verlauf für heute, die Woche und den Monat. Aufgezeichnet wird, seit die API mit Verlauf läuft.
+  und dem Verlauf für Tag, Woche, Monat und Jahr.
+- **Statistik:** Der Knopf oben rechts zeigt Erzeugung, Verbrauch, Direktverbrauch und Ladestand, auch zurückgeblättert.
+  Aufgezeichnet wird, seit die API mit Verlauf läuft.
+- **Räume:** eine zweite Karte mit einem Thermostat je Raum. Am Rädchen stellst du die Temperatur, ein Klick daneben zeigt den Verlauf.
 - **Wetter:** In Home Assistant steht oben links das Wetter, ein Klick zeigt die Vorhersage für Stunden und Tage.
-- **Kameras:** Ein Klick auf eine der beiden Kameras zeigt ihr Livebild, nur in Home Assistant.
+- **Kameras:** Ein Klick auf eine der beiden Kameras zeigt sofort ihr Standbild und wechselt zum Livebild, sobald es läuft. Nur in Home Assistant.
 
 ## In Coolify einrichten
 
@@ -34,6 +37,16 @@ Die Seite hat keinen Login und zeigt, ob das Auto da ist. Sie gehört nur ins He
    Webseite), Typ **JavaScript-Modul**.
 3. Dashboard bearbeiten → Karte hinzufügen → **Mein Haus**.
 
+Was die Batterie nicht selbst verrät, steht in der Karte und bleibt damit in Home Assistant (alles freiwillig):
+
+```yaml
+type: custom:mein-haus-karte
+batterie: { modell: eco 8.0, kapazitaet: 8, serie: "12345", zyklen: 100, stand: "2026-01-31" }
+```
+
+**Räume:** Karte hinzufügen → **Meine Räume**. Ohne Einstellungen zeigt sie alle Thermostate. Was sich einstellen lässt,
+steht oben in `public/karten/raeume.js`.
+
 Das Wetter nimmt die Karte aus der ersten Wetter-Entität in Home Assistant, den Stand der Sonne aus `sun.sun`. Die eigene
 Seite kennt das Wetter nur, wenn in der API `WETTER` gesetzt ist.
 
@@ -46,8 +59,10 @@ Läuft Home Assistant über `https://`, muss auch diese Seite ein gültiges Zert
 ## Aufbau
 
 `app/haus.tsx` das Haus mit allen Ebenen · `app/stimmung.ts` welches Bild bei welchem Wetter · `app/wetter.tsx` Wolken,
-Regen, Schnee und Blitze · `app/geraete.tsx` und `app/diagramm.tsx` Statistik · `app/vorhersage.tsx` Wetterfenster ·
-`app/daten.ts` fragt die API ab · `app/karte` und `public/karte.js` Karte für Home Assistant ·
-`app/vorschau` zum Ausprobieren · `public/haus` Bilder: `strasse-*` und `garten-*` ohne Auto, `auto-*` nur das Auto
+Regen, Schnee und Blitze · `app/vorhersage.tsx` Wetterfenster · `app/geraete.tsx` Fenster der Geräte · `app/energie.tsx` und
+`app/energiebild.tsx` Statistik · `app/diagramm.tsx` andere Diagramme · `app/zeitwahl.tsx` Tag bis Jahr · `app/thermostat.tsx`,
+`app/raumfenster.tsx` und `app/raumbild.tsx` Räume · `app/daten.ts` fragt die API ab · `app/karte`, `public/karte.js` und
+`public/karten` Karten für Home Assistant · `app/vorschau` zum Ausprobieren · `public/haus` Bilder: `strasse-*` und
+`garten-*` ohne Auto, `auto-*` nur das Auto
 
 Die Bilder sind mit Higgsfield erzeugt. Schrift: [Figtree](https://github.com/erikdkennedy/figtree) (OFL 1.1).

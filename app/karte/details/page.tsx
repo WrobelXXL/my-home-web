@@ -1,23 +1,27 @@
 "use client";
-// Inhalt des Fensters nach einem Klick, für die Karte in Home Assistant: /karte/details?art=batterie oder ?art=wetter.
+// Inhalt des Fensters nach einem Klick, für die Karte in Home Assistant: /karte/details?art=batterie, energie, wetter oder raum&nr=0.
 // Zurück geht { haus: "hoehe", px }, damit das Fenster so hoch wird wie sein Inhalt, und { haus: "zu" } bei Escape
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { useDaten } from "../../daten";
+import { useDaten, type Schild } from "../../daten";
+import { Energiefenster } from "../../energie";
 import { GERAETE, Geraetefenster, type Geraet } from "../../geraete";
+import { Raumfenster } from "../../raumfenster";
 import { Wetterfenster } from "../../vorhersage";
 import { sende, useEltern } from "../eltern";
 
 const nie = () => () => {};
 const lies = () => new URLSearchParams(location.search).get("art") ?? "";
+const liesNr = () => Number(new URLSearchParams(location.search).get("nr") ?? -1);
 
-function Geraeteseite({ art, umgebung }: { art: Geraet; umgebung: ReturnType<typeof useEltern>["umgebung"] }) {
+function Geraeteseite({ art, schild, umgebung }: { art: Geraet | "energie"; schild?: Schild; umgebung: ReturnType<typeof useEltern>["umgebung"] }) {
   const { daten, weg } = useDaten();
-  if (daten) return <Geraetefenster art={art} daten={daten} umgebung={umgebung} />;
-  return weg && <article className="fenster"><header><h2>{GERAETE[art]}</h2><p>Keine Verbindung zu den Geräten.</p></header></article>;
+  if (daten && art === "energie") return <Energiefenster daten={daten} schild={schild} />;
+  if (daten) return <Geraetefenster art={art as Geraet} daten={daten} schild={schild} umgebung={umgebung} />;
+  return weg && <article className="fenster"><header><h2>{art === "energie" ? "Energie" : GERAETE[art as Geraet]}</h2><p>Keine Verbindung zu den Geräten.</p></header></article>;
 }
 
 export default function Details() {
-  const art = useSyncExternalStore(nie, lies, () => ""), { umgebung, vorhersage } = useEltern(), ref = useRef<HTMLDivElement>(null);
+  const art = useSyncExternalStore(nie, lies, () => ""), nr = useSyncExternalStore(nie, liesNr, () => -1), { schild, umgebung, vorhersage, raeume, verlauf, dunkel, fehler } = useEltern(), raum = raeume?.find((r) => r.nr === nr), ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const o = new ResizeObserver(() => { const px = Math.ceil(ref.current!.getBoundingClientRect().height); if (px) sende("hoehe", { px }); });
     o.observe(ref.current!);
@@ -28,7 +32,8 @@ export default function Details() {
   return (
     <div ref={ref}>
       {art === "wetter" ? umgebung && vorhersage && <Wetterfenster umgebung={umgebung} vorhersage={vorhersage} />
-        : Object.hasOwn(GERAETE, art) && umgebung && <Geraeteseite art={art as Geraet} umgebung={umgebung} />}
+        : art === "raum" ? raum && <Raumfenster raum={raum} verlauf={verlauf} dunkel={dunkel} fehler={fehler?.nr === nr ? fehler.text : undefined} />
+        : (art === "energie" || Object.hasOwn(GERAETE, art)) && umgebung && <Geraeteseite art={art as Geraet} schild={schild} umgebung={umgebung} />}
     </div>
   );
 }

@@ -1,13 +1,20 @@
 "use client";
-// Diagramme für die Statistiken: eine Kurve über den Tag, Balken über mehrere Tage. Farben stehen in details.css
+// Diagramme für die Statistiken: eine Kurve über den Tag, Balken über Tage oder Monate. Farben stehen in details.css
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { datum, tagImMonat, uhrzeit, wochentag, zahl } from "./zahlen";
+import { datum, monat, monatJahr, tagImMonat, uhrzeit, wochentag, zahl } from "./zahlen";
 
 export type Reihe<P> = { name: string; farbe: string; wert: (p: P) => number | null };
 type Punkt = { zeit: number };
-const HOCH = 190, OBEN = 12, UNTEN = 24, LINKS = 34, RECHTS = 6;
+const HOCH = 190, OBEN = 12, UNTEN = 24;
+export const LINKS = 34, RECHTS = 6;
 
-function useBreite() {
+/** Beschriftung unter Balken: Wochentage, Tage oder Monate, je nachdem wie viele es sind */
+export const fachname = (anzahl: number, t: number) => (anzahl === 12 ? monat(t * 1000).slice(0, 3) : anzahl > 10 ? tagImMonat(t * 1000) : wochentag(t * 1000));
+export const fachtitel = (anzahl: number, t: number) => (anzahl === 12 ? monatJahr : datum)(t * 1000);
+/** Bei einem ganzen Monat steht nur unter jedem siebten Tag etwas */
+export const beschriftet = (anzahl: number, i: number) => anzahl <= 12 || i % 7 === 0;
+
+export function useBreite() {
   const ref = useRef<HTMLDivElement>(null), [breite, setBreite] = useState(0);
   useEffect(() => {
     const o = new ResizeObserver(([e]) => setBreite(Math.round(e.contentRect.width)));
@@ -18,7 +25,7 @@ function useBreite() {
 }
 
 /** Runde Teilstriche: 0, 1, 2, 3 oder 0, 5, 10 */
-function skala(max: number) {
+export function skala(max: number) {
   const roh = Math.max(max, 0.3) / 3, z = 10 ** Math.floor(Math.log10(roh)), schritt = [1, 2, 2.5, 5, 10].find((f) => f * z >= roh)! * z;
   return Array.from({ length: Math.ceil(Math.max(max, 0.3) / schritt - 1e-9) + 1 }, (_, i) => i * schritt);
 }
@@ -44,7 +51,7 @@ function Raster({ striche, y, breite }: { striche: number[]; y: (v: number) => n
 }
 
 /** Zeiger bewegen, tippen oder Pfeiltasten: welcher Punkt gerade gemeint ist */
-function useWahl(anzahl: number, finde: (x: number) => number) {
+export function useWahl(anzahl: number, finde: (x: number) => number) {
   const [wahl, setWahl] = useState<number | null>(null);
   const zeige = (e: PointerEvent<HTMLDivElement>) => { if (anzahl) setWahl(finde(e.clientX - e.currentTarget.getBoundingClientRect().left)); };
   return [wahl !== null && wahl < anzahl ? wahl : null, {
@@ -114,7 +121,6 @@ export function Balken<P extends Punkt>({ punkte, reihen, einheit, name }: { pun
   const dick = Math.max(1.5, Math.min(24, (fach * 0.72 - luft * (reihen.length - 1)) / reihen.length));
   const y = (v: number) => HOCH - UNTEN - (v / striche.at(-1)!) * (HOCH - OBEN - UNTEN), mitte = (i: number) => LINKS + (i + 0.5) * fach;
   const [wahl, griff] = useWahl(punkte.length, (px) => Math.min(punkte.length - 1, Math.max(0, Math.floor((px - LINKS) / fach))));
-  const viele = punkte.length > 10;
   return (
     <figure className="diagramm">
       <Legende reihen={reihen} />
@@ -128,17 +134,17 @@ export function Balken<P extends Punkt>({ punkte, reihen, einheit, name }: { pun
                   const v = r.wert(p) ?? 0, h = y(0) - y(v), l = mitte(i) + (j - reihen.length / 2) * (dick + luft) + luft / 2, k = Math.min(4, h, dick / 2);
                   return h > 0.4 && <path key={r.name} fill={r.farbe} d={`M${l} ${y(0)}V${y(v) + k}q0 ${-k} ${k} ${-k}h${dick - 2 * k}q${k} 0 ${k} ${k}V${y(0)}Z`} />;
                 })}
-                {(!viele || (punkte.length - 1 - i) % 7 === 0) && <text x={mitte(i)} y={HOCH - 6} textAnchor={viele && i === punkte.length - 1 ? "end" : "middle"} dx={viele && i === punkte.length - 1 ? fach / 2 : 0}>{viele ? tagImMonat(p.zeit * 1000) : wochentag(p.zeit * 1000)}</text>}
+                {beschriftet(punkte.length, i) && <text x={mitte(i)} y={HOCH - 6} textAnchor="middle">{fachname(punkte.length, p.zeit)}</text>}
               </g>
             ))}
           </svg>
         )}
-        {wahl !== null && <Hinweis p={punkte[wahl]} reihen={reihen} einheit={einheit} titel={datum(punkte[wahl].zeit * 1000)} x={mitte(wahl)} breite={breite} />}
+        {wahl !== null && <Hinweis p={punkte[wahl]} reihen={reihen} einheit={einheit} titel={fachtitel(punkte.length, punkte[wahl].zeit)} x={mitte(wahl)} breite={breite} />}
       </div>
       <table className="unsichtbar">
         <caption>{name}</caption>
-        <thead><tr><th>Tag</th>{reihen.map((r) => <th key={r.name}>{r.name}</th>)}</tr></thead>
-        <tbody>{punkte.map((p) => <tr key={p.zeit}><th>{datum(p.zeit * 1000)}</th>{reihen.map((r) => <td key={r.name}>{zahl(r.wert(p), 1)} {einheit}</td>)}</tr>)}</tbody>
+        <thead><tr><th>Zeit</th>{reihen.map((r) => <th key={r.name}>{r.name}</th>)}</tr></thead>
+        <tbody>{punkte.map((p) => <tr key={p.zeit}><th>{fachtitel(punkte.length, p.zeit)}</th>{reihen.map((r) => <td key={r.name}>{zahl(r.wert(p), 1)} {einheit}</td>)}</tr>)}</tbody>
       </table>
     </figure>
   );

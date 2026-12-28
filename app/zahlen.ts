@@ -11,6 +11,9 @@ export const uhrzeit = zeit({ hour: "2-digit", minute: "2-digit" });
 export const wochentag = zeit({ weekday: "short" });
 export const datum = zeit({ weekday: "short", day: "numeric", month: "long" });
 export const tagImMonat = zeit({ day: "numeric", month: "numeric" });
+export const kurzdatum = zeit({ day: "numeric", month: "short" });
+export const monat = zeit({ month: "short" });
+export const monatJahr = zeit({ month: "long", year: "numeric" });
 
 export function dauer(stunden: number) {
   const m = Math.round((stunden * 60) / 10) * 10, h = Math.floor(m / 60);
