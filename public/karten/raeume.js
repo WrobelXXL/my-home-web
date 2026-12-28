@@ -6,6 +6,9 @@
 //       klima: climate.wohnzimmer                      # fehlt es, sucht die Karte nach dem Namen
 //       heizzeit: sensor.heizzeit_heute                # freiwillig, Stunden je Tag, für Woche, Monat und Jahr
 //       zeitplan: { automation: automation.x, von: 4, bis: 21, temperatur: input_number.x }
+//     - name: Schlafzimmer                              # frei: Zeiten am Wochenende, nacht: Temperatur in der übrigen Zeit
+//       klima: climate.schlafzimmer
+//       zeitplan: { automation: automation.y, von: 14, bis: 21, frei: { von: 8, bis: 21 }, temperatur: input_number.y, nacht: input_number.z }
 //     - name: Keller
 //       antenne: binary_sensor.zigbee                  # ohne Thermostat: ob die Zigbee-Antenne verbunden ist
 //       seite: /dashboard/keller                       # wohin der Knopf "Neues Gerät anlernen" führt
@@ -21,6 +24,14 @@ function grenzen(zeitraum, zurueck) {
   if (zeitraum === "monat") return reihe(new Date(j, m - zurueck + 1, 0).getDate(), (i) => new Date(j, m - zurueck, 1 + i));
   if (zeitraum === "woche") { const montag = t - ((h.getDay() + 6) % 7) - zurueck * 7; return reihe(7, (i) => new Date(j, m, montag + i)); }
   return reihe(1, (i) => new Date(j, m, t - zurueck + i));
+}
+
+const zeiten = (p) => ({ von: Number(p.von), bis: Number(p.bis) });
+
+/** Welche Temperatur beim Einschalten gilt. In der kühlen Zeit eines Schlafzimmers ist das die für die Nacht */
+function einschalten(states, p, jetzt = new Date()) {
+  const z = p?.frei && [0, 6].includes(jetzt.getDay()) ? p.frei : p, h = jetzt.getHours() + jetzt.getMinutes() / 60, tag = zahl(states[p?.temperatur]?.state) ?? 21;
+  return p?.nacht && !(h >= z.von && h < z.bis) ? zahl(states[p.nacht]?.state) ?? tag : tag;
 }
 
 class MeineRaeume extends HTMLElement {
@@ -78,7 +89,7 @@ class MeineRaeume extends HTMLElement {
   _raeume() {
     const s = this._hass.states, aussen = zahl(s[this._config.aussen]?.state);
     return this._liste().map((r, nr) => {
-      const k = s[r.klima], a = k?.attributes ?? {}, p = r.zeitplan, plan = p && s[p.automation]?.state !== "off" ? { von: Number(p.von), bis: Number(p.bis), ziel: zahl(s[p.temperatur]?.state) } : null;
+      const k = s[r.klima], a = k?.attributes ?? {}, p = r.zeitplan, plan = p && s[p.automation]?.state !== "off" ? { ...zeiten(p), frei: p.frei ? zeiten(p.frei) : null, ziel: zahl(s[p.temperatur]?.state), nacht: zahl(s[p.nacht]?.state) } : null;
       const fenster = s[this._nachbar(r.klima, (x) => x.startsWith("binary_sensor.") && /window|fenster/.test(x))]?.state, antenne = s[r.antenne];
       return {
         nr, name: String(r.name), plan, aussen, seite: !!r.seite, heizt_heute: zahl(s[r.heizzeit]?.state),
@@ -107,7 +118,7 @@ class MeineRaeume extends HTMLElement {
     if (!raum) return;
     if (d.haus === "raum" && !vomBlatt && !this._blatt.offen) this._blatt.zeige("raum", raum.name, !!this._hass.themes?.darkMode, { nr: d.nr });
     if (d.haus === "stelle" && raum.klima) this._versuche(d.nr, () => this._stelle(raum, Number(d.ziel)));
-    if (d.haus === "modus" && raum.klima) this._versuche(d.nr, () => (d.an ? this._stelle(raum, zahl(this._hass.states[raum.zeitplan?.temperatur]?.state) ?? 21) : this._dienst("set_hvac_mode", raum, { hvac_mode: "off" })));
+    if (d.haus === "modus" && raum.klima) this._versuche(d.nr, () => (d.an ? this._stelle(raum, einschalten(this._hass.states, raum.zeitplan)) : this._dienst("set_hvac_mode", raum, { hvac_mode: "off" })));
     if (d.haus === "verlauf" && raum.klima) this._verlauf(raum, d);
     if (d.haus === "seite" && raum.seite?.startsWith("/")) {
       this._blatt.schliesse();

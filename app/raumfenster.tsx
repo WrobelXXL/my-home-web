@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Zeitraum } from "./daten";
 import { sende } from "./karte/eltern";
-import { grad, lage, useZiel, type Raum, type Raumverlauf } from "./raum";
+import { grad, kurz, lage, stunde, useZiel, zeitenAm, type Raum, type Raumverlauf, type Zeiten } from "./raum";
 import { Raumbild } from "./raumbild";
 import { Thermostat } from "./thermostat";
 import { datum, uhrzeit, zahl } from "./zahlen";
@@ -21,12 +21,15 @@ function werte(v: Raumverlauf) {
   return { hoch: Math.max(...ist), tief: Math.min(...ist), heizung: l.reduce((s, p, i) => s + (p.heizt ? (l[i + 1]?.zeit ?? ende) - p.zeit : 0), 0) / 3600 };
 }
 
+const spanne = (z: Zeiten) => `${stunde(z.von)} bis ${stunde(z.bis)} Uhr`;
+
 function Tagesplan({ plan }: { plan: NonNullable<Raum["plan"]> }) {
-  const j = new Date(), jetzt = j.getHours() + j.getMinutes() / 60;
+  const j = new Date(), jetzt = j.getHours() + j.getMinutes() / 60, heute = zeitenAm(plan, j);
   return (
-    <div className="kachel"><h3>Zeitplan</h3><p className="wert">{plan.von} bis {plan.bis} Uhr</p>
-      <i className="tagesplan"><i style={{ left: `${(plan.von / 24) * 100}%`, right: `${100 - (plan.bis / 24) * 100}%` }} /><u style={{ left: `${(jetzt / 24) * 100}%` }} /></i>
-      <p>{plan.ziel === null ? "Danach ist die Heizung aus." : `Dann gelten ${grad(plan.ziel, plan.ziel % 1 ? 1 : 0)}, nachts ist sie aus.`}</p></div>
+    <div className="kachel"><h3>{plan.frei ? "Zeitplan heute" : "Zeitplan"}</h3><p className="wert">{spanne(heute)}</p>
+      <i className="tagesplan"><i style={{ left: `${(heute.von / 24) * 100}%`, right: `${100 - (heute.bis / 24) * 100}%` }} /><u style={{ left: `${(jetzt / 24) * 100}%` }} /></i>
+      <p>{plan.ziel === null ? (plan.nacht === null ? "Danach ist die Heizung aus." : "Sonst ist es kühler.") : `Dann gelten ${kurz(plan.ziel)}, ${plan.nacht === null ? "nachts ist sie aus" : `sonst ${kurz(plan.nacht)}`}.`}</p>
+      {plan.frei && <p>{heute === plan.frei ? `Montag bis Freitag ${spanne(plan)}` : `Am Wochenende ${spanne(plan.frei)}`}</p>}</div>
   );
 }
 
