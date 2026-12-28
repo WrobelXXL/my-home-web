@@ -37,7 +37,7 @@ class MeineRaeume extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (!this._rahmen) {
-      this.attachShadow({ mode: "open" }).innerHTML = `<style>${STIL}</style><iframe class="alle" title="Meine Räume"></iframe>`;
+      this.attachShadow({ mode: "open" }).innerHTML = `<style>${STIL}</style><iframe class="alle" title="Meine Räume" scrolling="no"></iframe>`;
       this._rahmen = this.shadowRoot.querySelector("iframe");
       this._rahmen.src = new URL("raeume", SEITE).href;
       this._blatt = new Blatt(this.shadowRoot, { nachricht: (d) => this._nachricht(d, true) });

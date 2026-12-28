@@ -34,7 +34,7 @@ class MeinHausKarte extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (!this._rahmen) {
-      this.attachShadow({ mode: "open" }).innerHTML = `<style>${STIL}</style><iframe class="haus" title="Mein Haus"></iframe>`;
+      this.attachShadow({ mode: "open" }).innerHTML = `<style>${STIL}</style><iframe class="haus" title="Mein Haus" scrolling="no"></iframe>`;
       this._rahmen = this.shadowRoot.querySelector("iframe");
       this._rahmen.src = SEITE.href.replace(/\/$/, "");
       this._kino = new Kino(this.shadowRoot);

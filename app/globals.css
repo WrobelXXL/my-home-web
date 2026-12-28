@@ -1,5 +1,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+/* In den Karten wird nie gescrollt: Beim Drehen ragt das Haus kurz über den Rand, und manche Browser zeigen dann einen Balken */
+:root:has(.raeume), :root:has(.haus):not(:has(.seite)) { overflow: hidden; overflow: clip; }
+:root:has(.raeume) body, :root:has(.haus):not(:has(.seite)) body { overflow: hidden; overflow: clip; }
 body { font-family: "Figtree Variable", system-ui, sans-serif; color: var(--schrift); background: none; -webkit-text-size-adjust: 100%; }
 :root { --schrift: #1b2226; --linie: rgb(27 34 38 / .38); }
 :root.dunkel { --schrift: #f2f5f6; --linie: rgb(242 245 246 / .42); }
