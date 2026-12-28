@@ -34,6 +34,8 @@ function einschalten(states, p, jetzt = new Date()) {
   return p?.nacht && !(h >= z.von && h < z.bis) ? zahl(states[p.nacht]?.state) ?? tag : tag;
 }
 
+const RUHE = 3;                                                    // so hell leuchtet ein Display, das immer an ist, von 8
+
 class MeineRaeume extends HTMLElement {
   setConfig(config) {
     if (config.raeume && !Array.isArray(config.raeume)) throw new Error("raeume muss eine Liste sein");
@@ -92,7 +94,7 @@ class MeineRaeume extends HTMLElement {
       const k = s[r.klima], a = k?.attributes ?? {}, p = r.zeitplan, plan = p && s[p.automation]?.state !== "off" ? { ...zeiten(p), frei: p.frei ? zeiten(p.frei) : null, ziel: zahl(s[p.temperatur]?.state), nacht: zahl(s[p.nacht]?.state) } : null;
       const fenster = s[this._nachbar(r.klima, (x) => x.startsWith("binary_sensor.") && /window|fenster/.test(x))]?.state, antenne = s[r.antenne];
       return {
-        nr, name: String(r.name), plan, aussen, seite: !!r.seite, heizt_heute: zahl(s[r.heizzeit]?.state),
+        nr, name: String(r.name), plan, display: this._display(r.klima).art, aussen, seite: !!r.seite, heizt_heute: zahl(s[r.heizzeit]?.state),
         klima: k ? {
           da: !WEG.includes(k.state), an: k.state !== "off" && !WEG.includes(k.state), heizt: a.hvac_action === "heating", ist: zahl(a.current_temperature), ziel: zahl(a.temperature),
           min: a.min_temp ?? 5, max: a.max_temp ?? 30, schritt: a.target_temp_step || 0.5, feuchte: zahl(a.current_humidity), fenster: fenster === "on" ? true : fenster === "off" ? false : null,
@@ -100,6 +102,20 @@ class MeineRaeume extends HTMLElement {
         antenne: antenne ? { an: antenne.state === "on", seit: antenne.last_changed } : null,
       };
     });
+  }
+
+  /** Wann das Display leuchtet, abgelesen an zwei Einstellungen von SONOFF: Helligkeit in Ruhe und Radar */
+  _display(klima) {
+    const s = this._hass.states, ruhe = klima && this._nachbar(klima, (x) => /^number\..*_standby_brightness$/.test(x)), radar = klima && this._nachbar(klima, (x) => /^switch\..*_radar_detection$/.test(x));
+    const hell = zahl(s[ruhe]?.state), an = s[radar]?.state;
+    return { ruhe, radar, art: hell === null || !["on", "off"].includes(an) ? null : hell > 0 ? "immer" : an === "on" ? "naehe" : "nutzung" };
+  }
+
+  async _stelleDisplay(raum, art) {
+    const { ruhe, radar, art: alt } = this._display(raum.klima);
+    if (!alt || !["immer", "naehe", "nutzung"].includes(art)) return;
+    await this._hass.callService("switch", art === "naehe" ? "turn_on" : "turn_off", {}, { entity_id: radar });
+    await this._hass.callService("number", "set_value", { value: art === "immer" ? RUHE : 0 }, { entity_id: ruhe });
   }
 
   _sende() {
@@ -119,6 +135,7 @@ class MeineRaeume extends HTMLElement {
     if (d.haus === "raum" && !vomBlatt && !this._blatt.offen) this._blatt.zeige("raum", raum.name, !!this._hass.themes?.darkMode, { nr: d.nr });
     if (d.haus === "stelle" && raum.klima) this._versuche(d.nr, () => this._stelle(raum, Number(d.ziel)));
     if (d.haus === "modus" && raum.klima) this._versuche(d.nr, () => (d.an ? this._stelle(raum, einschalten(this._hass.states, raum.zeitplan)) : this._dienst("set_hvac_mode", raum, { hvac_mode: "off" })));
+    if (d.haus === "display" && raum.klima) this._versuche(d.nr, () => this._stelleDisplay(raum, d.art));
     if (d.haus === "verlauf" && raum.klima) this._verlauf(raum, d);
     if (d.haus === "seite" && raum.seite?.startsWith("/")) {
       this._blatt.schliesse();

@@ -6,6 +6,8 @@ import type { Zeitraum } from "./daten";
 import { zahl } from "./zahlen";
 
 export type Zeiten = { von: number; bis: number };
+/** Wann das Display am Thermostat leuchtet */
+export type Display = "immer" | "naehe" | "nutzung";
 export type Raum = {
   nr: number; name: string;
   klima: null | {                                                   // null: hier gibt es noch keinen Thermostat
@@ -14,6 +16,7 @@ export type Raum = {
   /** Zeitplan aus Home Assistant: von und bis in Stunden, ziel = Temperatur, die dann gilt. frei: andere Zeiten am Wochenende.
       nacht = Temperatur außerhalb der Zeiten, ohne sie ist die Heizung dann aus */
   plan: null | (Zeiten & { frei: Zeiten | null; ziel: number | null; nacht: number | null });
+  display: Display | null;                                          // null: lässt sich an diesem Thermostat nicht einstellen
   aussen: number | null; heizt_heute: number | null;                 // Stunden
   antenne: null | { an: boolean; seit: string }; seite: boolean;
 };

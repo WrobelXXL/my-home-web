@@ -1,9 +1,9 @@
 "use client";
 // Das Fenster eines Raums: Temperatur, Ziel, Verlauf und die paar Zahlen, die man wirklich braucht
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Zeitraum } from "./daten";
 import { sende } from "./karte/eltern";
-import { grad, kurz, lage, stunde, useZiel, zeitenAm, type Raum, type Raumverlauf, type Zeiten } from "./raum";
+import { grad, kurz, lage, stunde, useZiel, zeitenAm, type Display, type Raum, type Raumverlauf, type Zeiten } from "./raum";
 import { Raumbild } from "./raumbild";
 import { Thermostat } from "./thermostat";
 import { datum, uhrzeit, zahl } from "./zahlen";
@@ -30,6 +30,35 @@ function Tagesplan({ plan }: { plan: NonNullable<Raum["plan"]> }) {
       <i className="tagesplan"><i style={{ left: `${(heute.von / 24) * 100}%`, right: `${100 - (heute.bis / 24) * 100}%` }} /><u style={{ left: `${(jetzt / 24) * 100}%` }} /></i>
       <p>{plan.ziel === null ? (plan.nacht === null ? "Danach ist die Heizung aus." : "Sonst ist es kühler.") : `Dann gelten ${kurz(plan.ziel)}, ${plan.nacht === null ? "nachts ist sie aus" : `sonst ${kurz(plan.nacht)}`}.`}</p>
       {plan.frei && <p>{heute === plan.frei ? `Montag bis Freitag ${spanne(plan)}` : `Am Wochenende ${spanne(plan.frei)}`}</p>}</div>
+  );
+}
+
+const DISPLAY: Record<Display, [string, string]> = {
+  immer: ["Immer", "Leuchtet durchgehend, in Ruhe etwas dunkler."],
+  naehe: ["Bei Nähe", "Geht an, sobald jemand davor steht."],
+  nutzung: ["Bei Nutzung", "Geht nur an, wenn jemand den Thermostat bedient."],
+};
+
+function Displaywahl({ nr, display, da, fehler }: { nr: number; display: Display; da: boolean; fehler?: string }) {
+  const [wunsch, setWunsch] = useState<Display | null>(null), uhr = useRef(0), art = wunsch ?? display;
+  if (wunsch === display) setWunsch(null);
+  useEffect(() => () => clearTimeout(uhr.current), []);
+  useEffect(() => { if (fehler) setWunsch(null); }, [fehler]);
+  const waehle = (neu: Display) => {
+    if (neu === art) return;
+    setWunsch(neu);
+    clearTimeout(uhr.current);
+    uhr.current = window.setTimeout(() => setWunsch(null), 15_000);
+    sende("display", { nr, art: neu });
+  };
+  return (
+    <section className="glas">
+      <h3>Display leuchtet</h3>
+      <div className="wahl displaywahl" role="group" aria-label="Display leuchtet">
+        {(Object.keys(DISPLAY) as Display[]).map((d) => <button key={d} type="button" aria-pressed={d === art} disabled={!da} onClick={() => waehle(d)}>{DISPLAY[d][0]}</button>)}
+      </div>
+      <p role="status">{fehler ?? DISPLAY[art][1]}</p>
+    </section>
   );
 }
 
@@ -92,6 +121,7 @@ export function Raumfenster({ raum, verlauf, dunkel, fehler }: { raum: Raum; ver
         {k.feuchte !== null && <div className="kachel"><h3>Luftfeuchtigkeit</h3><p className="wert">{zahl(k.feuchte)} %</p><p>{k.feuchte < 40 ? "Eher trocken" : k.feuchte > 60 ? "Hoch, lüften hilft" : "Angenehm"}</p></div>}
         {k.fenster !== null && <div className="kachel"><h3>Fenster</h3><p className="wert">{k.fenster ? "Offen" : "Zu"}</p><p>{k.fenster ? "Die Heizung macht Pause." : "Alles geschlossen"}</p></div>}
       </div>
+      {raum.display && <Displaywahl nr={raum.nr} display={raum.display} da={k.da} fehler={fehler} />}
     </article>
   );
 }
