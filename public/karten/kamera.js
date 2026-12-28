@@ -25,7 +25,8 @@ export const STIL = `
 
 const PAUSE = 1000, GEDULD = 40_000;
 
-/** Das Video steckt tief in den Karten von Home Assistant, jede Ebene mit eigenem Schatten */
+/** Das Video steckt tief in den Karten von Home Assistant, jede Ebene mit eigenem Schatten. wurzel selbst wird nicht geöffnet,
+    gesucht wird deshalb ab dem Kasten um die Karte */
 function videos(wurzel, gefunden = []) {
   for (const e of wurzel.querySelectorAll?.("*") ?? []) {
     if (e.localName === "video") gefunden.push(e);
@@ -89,7 +90,7 @@ export class Kino {
     let zuletzt = 0;
     this.uhr = setInterval(() => {
       // Live ist es erst, wenn das Video wirklich weiterläuft
-      const zeit = Math.max(0, ...videos(this.karte).filter((v) => v.videoWidth && !v.paused && v.readyState > 2).map((v) => v.currentTime)), laeuft = zeit > 0 && zeit !== zuletzt;
+      const zeit = Math.max(0, ...videos(this.film).filter((v) => v.videoWidth && !v.paused && v.readyState > 2).map((v) => v.currentTime)), laeuft = zeit > 0 && zeit !== zuletzt;
       zuletzt = zeit;
       if (laeuft && !live) { live = true; bild.classList.add("weg"); this.sage("Live", "live"); clearInterval(this.uhr); }
       else if (!live && da && Date.now() - anfang > GEDULD) this.sage("Standbild, jede Sekunde neu");
