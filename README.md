@@ -13,8 +13,6 @@ Die Werte kommen von [my-home-api](https://github.com/WrobelXXL/my-home-api), di
 - **Statistik:** Der Knopf oben rechts zeigt Erzeugung, Verbrauch, Direktverbrauch und Ladestand, auch zurückgeblättert.
   Aufgezeichnet wird, seit die API mit Verlauf läuft.
 - **Räume:** eine zweite Karte mit einem Thermostat je Raum. Am Rädchen stellst du die Temperatur, ein Klick daneben zeigt den Verlauf.
-- **Server:** eine dritte Karte mit dem Netzwerkschrank in 3D. Drehen, ein Gerät anklicken und Laufzeit, Auslastung, Temperatur,
-  Speicherplatz, Anschlüsse und das letzte Backup ansehen, dazu der Verlauf über 24 Stunden, 7 und 30 Tage.
 - **Wetter:** In Home Assistant steht oben links das Wetter, ein Klick zeigt die Vorhersage für Stunden und Tage.
 - **Kameras:** Ein Klick auf eine der beiden Kameras zeigt sofort ihr Standbild und wechselt zum Livebild, sobald es läuft. Nur in Home Assistant.
 
@@ -49,9 +47,6 @@ batterie: { modell: eco 8.0, kapazitaet: 8, serie: "12345", zyklen: 100, stand: 
 **Räume:** Karte hinzufügen → **Meine Räume**. Ohne Einstellungen zeigt sie alle Thermostate. Was sich einstellen lässt,
 steht oben in `public/karten/raeume.js`.
 
-**Server:** Neue Ansicht vom Typ **Panel** anlegen → Karte hinzufügen → **Mein Server**. Welche Geräte die API abfragt, steht in
-der README von my-home-api unter „Server und Netzwerk“.
-
 Das Wetter nimmt die Karte aus der ersten Wetter-Entität in Home Assistant, den Stand der Sonne aus `sun.sun`. Die eigene
 Seite kennt das Wetter nur, wenn in der API `WETTER` gesetzt ist.
 
@@ -66,8 +61,7 @@ Läuft Home Assistant über `https://`, muss auch diese Seite ein gültiges Zert
 `app/haus.tsx` das Haus mit allen Ebenen · `app/stimmung.ts` welches Bild bei welchem Wetter · `app/wetter.tsx` Wolken,
 Regen, Schnee und Blitze · `app/vorhersage.tsx` Wetterfenster · `app/geraete.tsx` Fenster der Geräte · `app/energie.tsx` und
 `app/energiebild.tsx` Statistik · `app/diagramm.tsx` andere Diagramme · `app/zeitwahl.tsx` Tag bis Jahr · `app/thermostat.tsx`,
-`app/raumfenster.tsx` und `app/raumbild.tsx` Räume · `app/schrankbild.tsx`, `app/serverfenster.tsx` und `app/serverdaten.ts` Server · `app/schrank` der Schrank in 3D (three.js) ·
-`app/daten.ts` fragt die API ab · `app/karte`, `public/karte.js` und
+`app/raumfenster.tsx` und `app/raumbild.tsx` Räume · `app/daten.ts` fragt die API ab · `app/karte`, `public/karte.js` und
 `public/karten` Karten für Home Assistant · `app/vorschau` zum Ausprobieren · `public/haus` Bilder: `strasse-*` und
 `garten-*` ohne Auto, `auto-*` nur das Auto
 
