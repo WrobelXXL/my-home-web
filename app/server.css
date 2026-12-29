@@ -1,0 +1,83 @@
+/* Seite "Server": der Schrank in 3D, daneben alle Geräte, darunter das gewählte. Farben der Kurven stehen in details.css */
+:root { --flaeche: rgb(30 60 85 / .06); --auf: rgb(30 60 85 / .1); --strich: rgb(27 34 38 / .12); --gut: #14803c; --schlecht: #c22b2b; }
+:root.dunkel { --flaeche: rgb(255 255 255 / .055); --auf: rgb(255 255 255 / .1); --strich: rgb(255 255 255 / .1); --gut: #4ade80; --schlecht: #ff7a70; }
+:root:has(.serverseite), :root:has(.serverseite) body { overflow: hidden; overflow: clip; height: auto; }
+
+.serverseite { container-type: inline-size; max-width: 1480px; margin: 0 auto; padding: 8px 20px 32px; font-size: 16px; line-height: 1.4; }
+.serverseite :is(h1, h2, h3, p, ul, dl, dd, figure) { margin: 0; padding: 0; list-style: none; }
+.serverseite h3 { font-size: 16px; font-weight: 650; }
+.serverseite h3 span { margin-left: .6em; font-weight: 450; color: var(--leise); }
+.serverseite :focus-visible { outline: 2px solid #1397e0; outline-offset: 2px; border-radius: 12px; }
+.serverseite section { display: grid; gap: 12px; align-content: start; }
+.serverseite .schlecht { color: var(--schlecht); }
+
+.oben { display: grid; gap: 8px 28px; }
+.schrankbild { position: relative; aspect-ratio: 5 / 4; min-width: 0; margin: 0 -12px; }
+.schrankbild canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .6s; }
+.schrankbild.da canvas { opacity: 1; }
+/* Aus der Nähe reicht der Schrank über das Bild hinaus, dann läuft der Rand weich aus */
+.schrankbild.nah canvas { -webkit-mask: linear-gradient(90deg, transparent, #000 7% 93%, transparent), linear-gradient(transparent, #000 7% 93%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 7% 93%, transparent) intersect, linear-gradient(transparent, #000 7% 93%, transparent); }
+.schrankbild.ohne { aspect-ratio: auto; padding: 24px 12px; color: var(--leise); }
+.schild { position: absolute; translate: -50% -50%; padding: 6px 13px; border-radius: 99px; background: rgb(12 18 26 / .82); color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.schild.an { opacity: 1; }
+.ganz { position: absolute; left: 12px; bottom: 12px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--auf); color: inherit; font: inherit; font-weight: 600; cursor: pointer; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+
+.uebersicht { display: grid; gap: 18px; align-content: center; min-width: 0; }
+.uebersicht h1 { font-size: clamp(28px, 4.4cqw, 44px); line-height: 1.08; font-weight: 700; letter-spacing: -.03em; text-wrap: balance; }
+.uebersicht header :is(p, li) { margin-top: 6px; color: var(--leise); }
+.geraeteliste { display: grid; gap: 4px; }
+.geraeteliste button { width: 100%; min-height: 64px; display: grid; grid-template-columns: 12px minmax(0, 1fr) repeat(2, 76px) 58px; align-items: center; gap: 14px; padding: 9px 14px; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .15s; -webkit-tap-highlight-color: transparent; }
+.geraeteliste button:hover { background: var(--flaeche); }
+.geraeteliste button[aria-pressed="true"] { background: var(--auf); }
+.lampe { width: 11px; height: 11px; border-radius: 50%; background: var(--gut); }
+.dunkel .lampe.gut { box-shadow: 0 0 10px var(--gut); }
+.lampe.weg { background: var(--schlecht); border-radius: 3px; }
+.lampe.offen { background: none; border: 2px solid var(--leise); }
+.wer { min-width: 0; } .wer:last-child { grid-column: 2 / -1; } .wer b { display: block; font-size: 17px; font-weight: 650; }
+.geraeteliste small { display: block; color: var(--leise); font-size: 13.5px; }
+.kurz { font-variant-numeric: tabular-nums; } .kurz b { font-weight: 600; white-space: nowrap; }
+.kurz.grad { grid-column: 5; } .kurz .pegel { margin-top: 3px; height: 4px; }
+
+.pegel { height: 7px; border-radius: 99px; background: var(--auf); overflow: hidden; }
+.pegel i { display: block; height: 100%; border-radius: 99px; background: var(--haushalt); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.pegel.voll i { background: var(--schlecht); }
+
+.serverseite .sicherung { gap: 8px; padding: 16px 18px; border-radius: 20px; background: var(--flaeche); }
+.sicherung .lage { font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -.01em; }
+.sicherung dl { display: flex; flex-wrap: wrap; gap: 4px 26px; }
+.sicherung dt { color: var(--leise); font-size: 13.5px; } .sicherung dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.einzeln { display: grid; gap: 28px; margin-top: 20px; padding-top: 26px; border-top: 1px solid var(--strich); }
+.einzeln > * { min-width: 0; }
+.einzeln h2 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+.einzeln h2 span { margin-left: .5em; font-size: .62em; font-weight: 500; letter-spacing: 0; color: var(--leise); }
+.einzeln header p { margin-top: 4px; color: var(--leise); }
+.messungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 22px 28px; }
+.messung dt { color: var(--leise); font-size: 14.5px; }
+.messung dd { display: grid; gap: 6px; } .messung span { min-height: 1.4em; color: var(--leise); font-size: 14px; }
+.messung strong { font-size: 27px; line-height: 1.2; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.messung small { margin-left: .2em; font-size: .62em; font-weight: 550; letter-spacing: 0; }
+.serverseite ul.platten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px 32px; }
+.platten li, div.platten { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: baseline; }
+.platten b { font-weight: 600; } .platten span { color: var(--leise); font-size: 14.5px; font-variant-numeric: tabular-nums; } .platten .pegel { grid-column: 1 / -1; }
+.serverseite .satz { color: var(--leise); } .serverseite .satz.schlecht { color: var(--schlecht); }
+.buchsen { display: flex; flex-wrap: wrap; gap: 8px; }
+.buchsen li { width: 44px; padding: 7px 0 5px; display: grid; justify-items: center; gap: 4px; border-radius: 9px; background: var(--flaeche); color: var(--leise); font-size: 13px; font-variant-numeric: tabular-nums; }
+.buchsen i { width: 20px; height: 15px; border-radius: 3px 3px 5px 5px; border: 2px solid currentColor; opacity: .55; }
+.buchsen .an { background: var(--auf); color: var(--schrift); font-weight: 600; } .buchsen .an i { border-color: var(--gut); background: var(--gut); opacity: 1; }
+.serverseite .wahl { background: var(--flaeche); max-width: 420px; }
+.serverseite .wahl button[aria-pressed="true"] { background: var(--auf); box-shadow: none; }
+.serverseite .bilder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 26px 32px; }
+.serverseite .bilder h3 { margin-bottom: 6px; }
+.serverseite .leer { padding: 26px 18px; border-radius: 18px; background: var(--flaeche); color: var(--leise); }
+
+@container (min-width: 900px) {
+  .oben { grid-template-columns: minmax(0, 1.35fr) minmax(400px, 1fr); }
+  .schrankbild { margin: 0; }
+}
+@container (max-width: 480px) {
+  .geraeteliste button { grid-template-columns: 12px minmax(0, 1fr) 54px 70px; gap: 10px; padding: 9px 10px; }
+  .geraeteliste .grad { display: none; }
+  .messungen { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .schrankbild canvas, .schild, .pegel i, .geraeteliste button { transition: none; } }

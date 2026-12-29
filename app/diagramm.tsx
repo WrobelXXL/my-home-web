@@ -63,8 +63,9 @@ export function useWahl(anzahl: number, finde: (x: number) => number) {
   }] as const;
 }
 
-export function Kurve<P extends Punkt>({ punkte, reihen, von, bis, schritt, einheit, hoechstens, name }: {
-  punkte: P[]; reihen: Reihe<P>[]; von: number; bis: number; schritt: number; einheit: string; hoechstens?: number; name: string;
+/** marken: Beschriftung unter der Kurve, sonst die Uhrzeiten eines Tages. titel: was über den Werten steht */
+export function Kurve<P extends Punkt>({ punkte, reihen, von, bis, schritt, einheit, hoechstens, name, marken, titel }: {
+  punkte: P[]; reihen: Reihe<P>[]; von: number; bis: number; schritt: number; einheit: string; hoechstens?: number; name: string; marken?: { zeit: number; text: string }[]; titel?: (zeit: number) => string;
 }) {
   const [ref, breite] = useBreite();
   const striche = hoechstens ? [0, hoechstens / 2, hoechstens] : skala(Math.max(0, ...punkte.flatMap((p) => reihen.map((r) => r.wert(p) ?? 0))));
@@ -92,7 +93,7 @@ export function Kurve<P extends Punkt>({ punkte, reihen, von, bis, schritt, einh
         {breite > 0 && (
           <svg width={breite} height={HOCH}>
             <Raster striche={striche} y={y} breite={breite} />
-            {[0, 6, 12, 18, 24].map((h) => <text key={h} x={LINKS + (h / 24) * innen} y={HOCH - 6} textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"}>{h} Uhr</text>)}
+            {marken ? marken.map(({ zeit, text }) => { const l = LINKS + ((zeit - von) / (bis - von)) * innen; return l < breite - 24 && <text key={zeit} x={l} y={HOCH - 6} textAnchor={l < LINKS + 20 ? "start" : "middle"}>{text}</text>; }) : [0, 6, 12, 18, 24].map((h) => <text key={h} x={LINKS + (h / 24) * innen} y={HOCH - 6} textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"}>{h} Uhr</text>)}
             {reihen.map((r) => stuecke(r).map((s, i) => (
               s.length === 1 ? <circle key={r.name + i} cx={s[0][0]} cy={s[0][1]} r="3" fill={r.farbe} /> : (
                 <g key={r.name + i}>
@@ -108,7 +109,7 @@ export function Kurve<P extends Punkt>({ punkte, reihen, von, bis, schritt, einh
             )}
           </svg>
         )}
-        {wahl !== null && <Hinweis p={punkte[wahl]} reihen={reihen} einheit={einheit} titel={`${uhrzeit(punkte[wahl].zeit * 1000)} Uhr`} x={x(punkte[wahl].zeit)} breite={breite} />}
+        {wahl !== null && <Hinweis p={punkte[wahl]} reihen={reihen} einheit={einheit} titel={titel?.(punkte[wahl].zeit) ?? `${uhrzeit(punkte[wahl].zeit * 1000)} Uhr`} x={x(punkte[wahl].zeit)} breite={breite} />}
       </div>
     </figure>
   );

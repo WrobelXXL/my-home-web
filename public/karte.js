@@ -1,11 +1,12 @@
 // Karte für Home Assistant: zeigt das Haus durchsichtig auf dem Dashboard.
 // In Home Assistant als Ressource "http://<Adresse dieser Seite>/karte.js" (JavaScript-Modul) eintragen,
-// danach gibt es die Karten "Mein Haus" und "Meine Räume" (karten/raeume.js) zur Auswahl. Wetter und Sonne kommen aus Home Assistant. Ein Klick auf
+// danach gibt es die Karten "Mein Haus", "Meine Räume" (karten/raeume.js) und "Mein Server" (karten/server.js) zur Auswahl. Wetter und Sonne kommen aus Home Assistant. Ein Klick auf
 // ein Gerät öffnet seine Statistik, einer aufs Wetter die Vorhersage (Seite karte/details). Ein Klick auf eine Kamera zeigt
 // ihr Livebild, das läuft ganz in Home Assistant, diese Seite bekommt davon nichts mit.
 import { Blatt, SEITE, STIL as BLATT, thema } from "./karten/blatt.js";
 import { Kino, STIL as KINO } from "./karten/kamera.js";
 import "./karten/raeume.js";
+import "./karten/server.js";
 
 const FENSTER = { solar: "Solaranlage", wechselrichter: "Wechselrichter", batterie: "Batterie", wallbox: "Wallbox", auto: "BMW iX3", wetter: "Wetter", energie: "Energie" };
 const KAMERAS = { 1: "Kamera am Haus", 2: "Kamera am Carport" };

@@ -18,10 +18,10 @@ const config: NextConfig = {
   poweredByHeader: false,
   rewrites: async () => [{ source: "/api/:pfad*", destination: `${API}/api/:pfad*` }],
   headers: async () => [
-    { source: "/((?!karte$|karte/details$|karte/raeume$).*)", headers: [...SICHER, { key: "X-Frame-Options", value: "DENY" }] },
-    { source: "/karte/:teil(details|raeume)?", headers: [...SICHER, { key: "Content-Security-Policy", value: `frame-ancestors ${HOME_ASSISTANT}` }] },
+    { source: "/((?!karte$|karte/details$|karte/raeume$|karte/server$).*)", headers: [...SICHER, { key: "X-Frame-Options", value: "DENY" }] },
+    { source: "/karte/:teil(details|raeume|server)?", headers: [...SICHER, { key: "Content-Security-Policy", value: `frame-ancestors ${HOME_ASSISTANT}` }] },
     {
-      source: "/karte/:teil(details|raeume)?", has: [{ type: "host", value: "[a-z0-9-]+\\.(?<netz>[a-z][a-z0-9.-]*)" }],
+      source: "/karte/:teil(details|raeume|server)?", has: [{ type: "host", value: "[a-z0-9-]+\\.(?<netz>[a-z][a-z0-9.-]*)" }],
       headers: [{ key: "Content-Security-Policy", value: `frame-ancestors http://home.:netz ${HOME_ASSISTANT}` }],
     },
     // Home Assistant lädt die Karte als Modul von hier, immer in der neuesten Fassung
