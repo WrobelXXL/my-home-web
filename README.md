@@ -61,7 +61,7 @@ Läuft Home Assistant über `https://`, muss auch diese Seite ein gültiges Zert
 `app/haus.tsx` das Haus mit allen Ebenen · `app/stimmung.ts` welches Bild bei welchem Wetter · `app/wetter.tsx` Wolken,
 Regen, Schnee und Blitze · `app/vorhersage.tsx` Wetterfenster · `app/geraete.tsx` Fenster der Geräte · `app/energie.tsx` und
 `app/energiebild.tsx` Statistik · `app/diagramm.tsx` andere Diagramme · `app/zeitwahl.tsx` Tag bis Jahr · `app/thermostat.tsx`,
-`app/raumfenster.tsx` und `app/raumbild.tsx` Räume · `app/daten.ts` fragt die API ab · `app/karte`, `public/karte.js` und
+`app/raumfenster.tsx`, `app/raumbild.tsx` und `app/fenstersensor.tsx` Räume · `app/daten.ts` fragt die API ab · `app/karte`, `public/karte.js` und
 `public/karten` Karten für Home Assistant · `app/vorschau` zum Ausprobieren · `public/haus` Bilder: `strasse-*` und
 `garten-*` ohne Auto, `auto-*` nur das Auto
 

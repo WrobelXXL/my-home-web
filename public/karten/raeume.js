@@ -4,6 +4,7 @@
 //   raeume:                                            # ohne diese Liste nimmt die Karte alle Thermostate
 //     - name: Wohnzimmer
 //       klima: climate.wohnzimmer                      # fehlt es, sucht die Karte nach dem Namen
+//       fenster: binary_sensor.fenster_kontakt         # freiwillig, Sensor am Fenster: zeigt, ob es offen ist
 //       heizzeit: sensor.heizzeit_heute                # freiwillig, Stunden je Tag, für Woche, Monat und Jahr
 //       zeitplan: { automation: automation.x, von: 4, bis: 21, temperatur: input_number.x }
 //     - name: Schlafzimmer                              # frei: Zeiten am Wochenende, nacht: Temperatur in der übrigen Zeit
@@ -83,8 +84,8 @@ class MeineRaeume extends HTMLElement {
   }
 
   /** Ein Sensor vom selben Gerät, z. B. die Temperatur oder ob ein Fenster offen ist */
-  _nachbar(klima, passt) {
-    const e = this._hass.entities ?? {}, geraet = e[klima]?.device_id;
+  _nachbar(entitaet, passt) {
+    const e = this._hass.entities ?? {}, geraet = e[entitaet]?.device_id;
     return geraet ? Object.keys(e).find((x) => e[x].device_id === geraet && this._hass.states[x] && passt(x, this._hass.states[x].attributes)) : undefined;
   }
 
@@ -92,13 +93,14 @@ class MeineRaeume extends HTMLElement {
     const s = this._hass.states, aussen = zahl(s[this._config.aussen]?.state);
     return this._liste().map((r, nr) => {
       const k = s[r.klima], a = k?.attributes ?? {}, p = r.zeitplan, plan = p && s[p.automation]?.state !== "off" ? { ...zeiten(p), frei: p.frei ? zeiten(p.frei) : null, ziel: zahl(s[p.temperatur]?.state), nacht: zahl(s[p.nacht]?.state) } : null;
-      const fenster = s[this._nachbar(r.klima, (x) => x.startsWith("binary_sensor.") && /window|fenster/.test(x))]?.state, antenne = s[r.antenne];
+      const fenster = s[this._nachbar(r.klima, (x) => x.startsWith("binary_sensor.") && /window|fenster/.test(x))]?.state, antenne = s[r.antenne], kontakt = s[r.fenster];
       return {
         nr, name: String(r.name), plan, display: this._display(r.klima).art, aussen, seite: !!r.seite, heizt_heute: zahl(s[r.heizzeit]?.state),
         klima: k ? {
           da: !WEG.includes(k.state), an: k.state !== "off" && !WEG.includes(k.state), heizt: a.hvac_action === "heating", ist: zahl(a.current_temperature), ziel: zahl(a.temperature),
           min: a.min_temp ?? 5, max: a.max_temp ?? 30, schritt: a.target_temp_step || 0.5, feuchte: zahl(a.current_humidity), fenster: fenster === "on" ? true : fenster === "off" ? false : null,
         } : null,
+        kontakt: kontakt ? { da: !WEG.includes(kontakt.state), offen: kontakt.state === "on", seit: kontakt.last_changed, batterie: zahl(s[this._nachbar(r.fenster, (x, b) => x.startsWith("sensor.") && b.device_class === "battery")]?.state) } : null,
         antenne: antenne ? { an: antenne.state === "on", seit: antenne.last_changed } : null,
       };
     });

@@ -11,7 +11,7 @@ function Raumkarte({ raum, dunkel, fehler }: { raum: Raum; dunkel: boolean; fehl
   return (
     <li className="raum">
       <Thermostat name={raum.name} ist={k?.ist ?? null} stellung={stellung} heizt={k?.heizt} an={k?.an || wunsch !== null} plan={!!raum.plan} dunkel={dunkel} onStelle={stelle} onKlick={oeffne} />
-      <button type="button" onClick={oeffne}><strong>{raum.name}</strong><span role="status">{fehler ?? (wunsch !== null ? `Stellt ${wunsch.toLocaleString("de-DE")}° ein` : lage(raum, ziel))}</span></button>
+      <button type="button" onClick={oeffne}><strong>{raum.name}</strong><span role="status">{fehler ?? (wunsch !== null ? `Stellt ${wunsch.toLocaleString("de-DE")}° ein` : lage(raum, ziel))}</span>{raum.kontakt?.da && raum.kontakt.offen && <span className="auf">Fenster offen</span>}</button>
     </li>
   );
 }

@@ -2,6 +2,7 @@
 // Das Fenster eines Raums: Temperatur, Ziel, Verlauf und die paar Zahlen, die man wirklich braucht
 import { useEffect, useRef, useState } from "react";
 import type { Zeitraum } from "./daten";
+import { Fenstersensor } from "./fenstersensor";
 import { sende } from "./karte/eltern";
 import { grad, kurz, lage, stunde, useZiel, zeitenAm, type Display, type Raum, type Raumverlauf, type Zeiten } from "./raum";
 import { Raumbild } from "./raumbild";
@@ -78,6 +79,7 @@ export function Raumfenster({ raum, verlauf, dunkel, fehler }: { raum: Raum; ver
     <article className="fenster glasfenster raumfenster">
       <header><h2>{raum.name}</h2><p>{lage(raum, null)}</p></header>
       <div className="modell"><Thermostat name={raum.name} ist={null} stellung={null} dunkel={dunkel} /></div>
+      {raum.kontakt && <Fenstersensor kontakt={raum.kontakt} dunkel={dunkel} />}
       <section className="glas"><p className="satz">Sobald hier ein Thermostat angelernt ist, siehst du Temperatur und Verlauf und kannst am Rädchen drehen.</p>
         {raum.antenne && <dl className="liste"><div><dt>Zigbee-Antenne</dt><dd>{raum.antenne.an ? "Verbunden" : "Getrennt"}</dd></div><div><dt>{raum.antenne.an ? "Ohne Unterbrechung seit" : "Getrennt seit"}</dt><dd>{datum(raum.antenne.seit)}, {uhrzeit(raum.antenne.seit)} Uhr</dd></div></dl>}
         {raum.seite && <button type="button" className="glasknopf" onClick={() => sende("seite", { nr: raum.nr })}>Neues Gerät anlernen</button>}</section>
@@ -108,6 +110,7 @@ export function Raumfenster({ raum, verlauf, dunkel, fehler }: { raum: Raum; ver
           </div>
         </section>
       </div>
+      {raum.kontakt && <Fenstersensor kontakt={raum.kontakt} dunkel={dunkel} />}
       <Zeitwahl {...zeit} ende={!!v && !voll && zurueck > 0} />
       <section className="glas">
         <h3>Temperatur</h3>
@@ -119,7 +122,7 @@ export function Raumfenster({ raum, verlauf, dunkel, fehler }: { raum: Raum; ver
         {raum.plan && <Tagesplan plan={raum.plan} />}
         {raum.aussen !== null && <div className="kachel"><h3>Draußen</h3><p className="wert">{grad(raum.aussen)}</p><p>{k.ist !== null && `Drinnen ${zahl(Math.abs(k.ist - raum.aussen))}° ${k.ist >= raum.aussen ? "wärmer" : "kühler"}`}</p></div>}
         {k.feuchte !== null && <div className="kachel"><h3>Luftfeuchtigkeit</h3><p className="wert">{zahl(k.feuchte)} %</p><p>{k.feuchte < 40 ? "Eher trocken" : k.feuchte > 60 ? "Hoch, lüften hilft" : "Angenehm"}</p></div>}
-        {k.fenster !== null && <div className="kachel"><h3>Fenster</h3><p className="wert">{k.fenster ? "Offen" : "Zu"}</p><p>{k.fenster ? "Die Heizung macht Pause." : "Alles geschlossen"}</p></div>}
+        {k.fenster !== null && !raum.kontakt && <div className="kachel"><h3>Fenster</h3><p className="wert">{k.fenster ? "Offen" : "Zu"}</p><p>{k.fenster ? "Die Heizung macht Pause." : "Alles geschlossen"}</p></div>}
       </div>
       {raum.display && <Displaywahl nr={raum.nr} display={raum.display} da={k.da} fehler={fehler} />}
     </article>

@@ -18,6 +18,8 @@ export type Raum = {
   plan: null | (Zeiten & { frei: Zeiten | null; ziel: number | null; nacht: number | null });
   display: Display | null;                                          // null: lässt sich an diesem Thermostat nicht einstellen
   aussen: number | null; heizt_heute: number | null;                 // Stunden
+  /** Eigener Sensor am Fenster. offen: die beiden Teile sind getrennt */
+  kontakt: null | { da: boolean; offen: boolean; seit: string; batterie: number | null };
   antenne: null | { an: boolean; seit: string }; seite: boolean;
 };
 /** tag: jede Änderung. Sonst je Tag oder Monat. Zeiten in Sekunden, heizung in Stunden */
