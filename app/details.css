@@ -139,6 +139,7 @@
 .displaywahl { margin: 10px 0 8px; }
 .fensterfeld { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: 16px; }
 :is(.wetterfenster, .glasfenster) .fensterfeld .wert { font-size: clamp(19px, 6.2cqw, 28px); line-height: 1.25; font-weight: 500; letter-spacing: -.02em; } .fensterfeld .wert ~ p { color: var(--leise); font-variant-numeric: tabular-nums; }
+.fensterfeld .liste { grid-column: 1 / -1; margin-top: 8px; border-top: 1px solid var(--raster); } .fensterfeld dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; } .fensterfeld .warnt { color: #ff9a8b; }
 .sensor { position: relative; aspect-ratio: 5 / 4; width: 100%; max-width: 300px; justify-self: center; }
 .sensor > * { position: absolute; inset: 0; width: 100%; height: 100%; } .sensor img { filter: drop-shadow(0 10px 10px rgb(8 14 22 / .32)); transition: transform .9s cubic-bezier(.3, .7, .2, 1); }
 .sensor.offen img:nth-child(1) { transform: translate(-10%, -.6%); } .sensor.offen img:nth-child(2) { transform: translate(14%, .8%); } .sensor.weg { opacity: .45; }

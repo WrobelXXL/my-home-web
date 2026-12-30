@@ -18,8 +18,13 @@ export function Fenstersensor({ kontakt: k, dunkel }: { kontakt: NonNullable<Rau
         <h3>Fenster</h3>
         <p className="wert" role="status">{text}</p>
         {k.da && <p>{seit(k.seit)}</p>}
-        {k.da && k.batterie !== null && <p>Batterie {k.batterie} %</p>}
       </div>
+      {k.da && (k.batterie !== null || k.manipuliert !== null) && (
+        <dl className="liste">
+          {k.batterie !== null && <div><dt>Batterie</dt><dd className={k.leer ? "warnt" : undefined}>{k.batterie} %{k.leer && ", bald leer"}</dd></div>}
+          {k.manipuliert !== null && <div><dt>Manipulation</dt><dd className={k.manipuliert ? "warnt" : undefined}>{k.manipuliert ? "Manipuliert, Deckel offen" : "Nein"}</dd></div>}
+        </dl>
+      )}
     </section>
   );
 }

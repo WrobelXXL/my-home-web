@@ -94,13 +94,14 @@ class MeineRaeume extends HTMLElement {
     return this._liste().map((r, nr) => {
       const k = s[r.klima], a = k?.attributes ?? {}, p = r.zeitplan, plan = p && s[p.automation]?.state !== "off" ? { ...zeiten(p), frei: p.frei ? zeiten(p.frei) : null, ziel: zahl(s[p.temperatur]?.state), nacht: zahl(s[p.nacht]?.state) } : null;
       const fenster = s[this._nachbar(r.klima, (x) => x.startsWith("binary_sensor.") && /window|fenster/.test(x))]?.state, antenne = s[r.antenne], kontakt = s[r.fenster];
+      const amSensor = (art, klasse) => s[this._nachbar(r.fenster, (x, b) => x.startsWith(art) && b.device_class === klasse)]?.state, zugriff = kontakt && amSensor("binary_sensor.", "tamper");
       return {
         nr, name: String(r.name), plan, display: this._display(r.klima).art, aussen, seite: !!r.seite, heizt_heute: zahl(s[r.heizzeit]?.state),
         klima: k ? {
           da: !WEG.includes(k.state), an: k.state !== "off" && !WEG.includes(k.state), heizt: a.hvac_action === "heating", ist: zahl(a.current_temperature), ziel: zahl(a.temperature),
           min: a.min_temp ?? 5, max: a.max_temp ?? 30, schritt: a.target_temp_step || 0.5, feuchte: zahl(a.current_humidity), fenster: fenster === "on" ? true : fenster === "off" ? false : null,
         } : null,
-        kontakt: kontakt ? { da: !WEG.includes(kontakt.state), offen: kontakt.state === "on", seit: kontakt.last_changed, batterie: zahl(s[this._nachbar(r.fenster, (x, b) => x.startsWith("sensor.") && b.device_class === "battery")]?.state) } : null,
+        kontakt: kontakt ? { da: !WEG.includes(kontakt.state), offen: kontakt.state === "on", seit: kontakt.last_changed, batterie: zahl(amSensor("sensor.", "battery")), leer: amSensor("binary_sensor.", "battery") === "on", manipuliert: ["on", "off"].includes(zugriff) ? zugriff === "on" : null } : null,
         antenne: antenne ? { an: antenne.state === "on", seit: antenne.last_changed } : null,
       };
     });
